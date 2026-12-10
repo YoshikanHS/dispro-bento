@@ -1,0 +1,806 @@
+/* 事務室の画面（案A・案B で共通の見た目）
+   色・文字は style.css の :root を使い、事務室の画面だけ下の色に変える。
+   前は「事務の画面」と分かるように紺色にしていた。カード234（11/22 会議「青は使わない・色は暖色の1色」）で
+   注文画面と同じオレンジ（style.css の :root）にそろえた。どの画面かは 上の札（office-badge）の文字で分かる */
+body.office {
+  --card: #ffffff;
+}
+
+.office-badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 12px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+/* 事務室の画面にはカート欄が無いので、注文画面用の右・下の空き（style.css）を消す */
+body.office { padding-right: 0; padding-bottom: 0; }
+
+/* 表の数字・金額は1行に（折り返さない） */
+.summary-table td, .summary-table th { white-space: nowrap; }
+
+.office-main {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 8px 20px 48px;
+}
+.office-section { margin-top: 28px; }
+.office-section h2 {
+  margin: 0 0 12px;
+  font-size: var(--fs-l);
+  color: var(--accent-dark);
+}
+.office-note { margin: 4px 0 0; font-size: var(--fs-xs); color: var(--sub); }
+
+/* 日付を選ぶ所（◀ 日付 ▶） */
+.office-datebar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.office-datebar label { font-size: var(--fs-m); font-weight: bold; }
+.office-date-input {
+  min-height: 56px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+.office-date-step {
+  appearance: none;
+  min-width: 56px;
+  min-height: 56px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.office-date-step:active { transform: scale(.97); }
+
+/* 品ごとの数の表 */
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-m);
+  background: var(--card);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+.summary-table th,
+.summary-table td { padding: 12px 16px; text-align: right; border-bottom: 1px solid var(--line); }
+.summary-table th:first-child,
+.summary-table td:first-child { text-align: left; }
+.summary-table thead th {
+  font-size: var(--fs-s);
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+}
+.summary-table td.num { font-size: var(--fs-l); font-weight: bold; }
+.summary-table tfoot td {
+  font-size: var(--fs-l);
+  font-weight: bold;
+  background: #faf9f8;
+  border-top: 3px double var(--accent);
+  border-bottom: none;
+}
+
+/* 注文の一覧 */
+.order-list { margin: 0; padding: 0; list-style: none; }
+.order-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.order-no {
+  min-width: 64px;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--accent-dark);
+}
+.order-items { flex: 1 1 260px; font-size: var(--fs-m); }
+.order-price { font-size: var(--fs-m); font-weight: bold; white-space: nowrap; }
+/* 状態の札は style.css の .history-status と同じ色（未払い／支払済／受け取り済・取り消し） */
+.order-list li[data-status="取り消し"] { opacity: .55; }
+.order-list li[data-status="取り消し"] .order-items,
+.order-list li[data-status="取り消し"] .order-price { text-decoration: line-through; }
+
+/* 「支払済にする」：押しやすい大きさ（高さ 56px） */
+.office-paid {
+  appearance: none;
+  min-height: 56px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.office-paid:active { transform: scale(.97); }
+.office-paid:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* ボタンの場所をそろえる（支払済・取り消しの行はボタンの代わりに空き） */
+.office-paid-space { min-width: 150px; }
+
+/* 案B：iPad 横（はば 1000px 以上）では、左に品ごとの数、右に注文の一覧 */
+@media (min-width: 1024px) {
+  .layout-side .office-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  /* 左の表は、右の一覧をスクロールしても見えたままにする */
+  .layout-side .office-columns > section:first-child { position: sticky; top: 12px; }
+  .layout-side .summary-table th,
+  .layout-side .summary-table td { padding: 10px 12px; }
+  .layout-side .office-paid-space { min-width: 0; }
+}
+
+/* ===== 見やすく（カード44） ===== */
+/* 札の色：未払い＝オレンジ・支払済＝緑（style.css の緑）。事務室の紺の「未払い」をオレンジに変える */
+body.office li[data-status="未払い"] .history-status {
+  color: #b24a0a;
+  background: #ffe9d6;
+  border-color: #f26b1d;
+}
+body.office .history-status { font-size: var(--fs-s); padding: 2px 14px; }
+/* 未払いの注文の行は、左にオレンジの線 */
+.order-list li[data-status="未払い"] { border-left: 6px solid #f26b1d; }
+.order-list li[data-status="支払済"],
+.order-list li[data-status="受け取り済"] { border-left: 6px solid var(--success); }
+
+/* 品ごとの表：「そのうち支払済」は緑。まだ払っていない数がある行（data-unpaid が 0 以外）はオレンジ */
+.summary-table td:nth-child(3),
+.summary-table tfoot td:nth-child(3) { color: var(--success); font-weight: bold; }
+.summary-table tbody tr[data-unpaid]:not([data-unpaid="0"]) { background: #fff4ea; }
+.summary-table tbody tr[data-unpaid]:not([data-unpaid="0"]) td:first-child { box-shadow: inset 6px 0 0 #f26b1d; }
+
+/* 注文した人（中身は架空の見本） */
+.order-person {
+  min-width: 120px;
+  font-size: var(--fs-s);
+  font-weight: bold;
+  color: var(--sub);
+}
+
+/* 「取り消す」：支払済にするより目立たない、白いボタン */
+.office-cancel {
+  appearance: none;
+  min-height: 56px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--fs-s);
+  color: var(--sub);
+  background: var(--card);
+  border: 2px solid #d6d6d6;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.office-cancel:active { transform: scale(.97); }
+.office-cancel:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* カード322：「取り消す」は「受け取り済にする」から 16px 以上 はなし、赤の ふちで 区別する。確かめ・5秒の もどす */
+.office-cancel-yes { margin-left: 8px; color: #fff; background: #b3261e; border-color: #b3261e; }
+.office-cancel-ask, .office-cancel-wait { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: 16px; padding: 6px 10px; border-radius: var(--radius); background: #fde8e6; color: #8a1c12; font-weight: bold; }
+.office-cancel-no, .office-cancel-undo { appearance: none; min-height: 44px; padding: 0 14px; font: inherit; font-weight: bold; color: var(--text); background: var(--card); border: 2px solid #d6d6d6; border-radius: var(--radius); cursor: pointer; }
+.office-cancel-space { min-width: 96px; }
+.layout-side .office-cancel-space { min-width: 0; }
+
+/* ===== ⭐ みんなの感想（カード56） ===== */
+.review-summary { margin: 0; padding: 0; list-style: none; }
+.review-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.review-name { min-width: 140px; font-size: var(--fs-m); font-weight: bold; }
+.review-score { display: inline-flex; align-items: center; gap: 8px; }
+/* 星の帯：5つの星のうち、平均の分だけ金色（--avg に 0〜5） */
+.review-bar {
+  --avg: 0;
+  display: inline-block;
+  font-size: var(--fs-l);
+  letter-spacing: 2px;
+  line-height: 1;
+  background: linear-gradient(90deg, #f5b301 calc(var(--avg) / 5 * 100%), #d9d9d9 0);
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+}
+.review-bar::before { content: "★★★★★"; }
+.review-avg { font-size: var(--fs-l); font-weight: bold; color: #b07d00; }
+.review-count { font-size: var(--fs-s); color: var(--sub); }
+.review-tags { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 260px; }
+.review-tags span {
+  padding: 2px 12px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  line-height: 1.9;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+}
+
+/* ===== 見方のタブ（カード50・案A） =====
+   選んでいるタブ：aria-selected="true"。ほかの中身（office-panel）は hidden */
+.office-tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+  border-bottom: 3px solid var(--accent);
+}
+.office-tab {
+  appearance: none;
+  flex: 0 1 auto;
+  min-height: 60px;
+  padding: 0 24px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: none;
+  border-radius: var(--radius) 16px 0 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.office-tab[aria-selected="true"] { color: var(--accent-text); background: var(--accent); }
+.office-tab:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.office-panel > .office-section:first-child { margin-top: 20px; }
+.office-panel[hidden] { display: none; }
+@media (max-width: 599px) { .office-tab { flex: 1; padding: 0 8px; font-size: var(--fs-s); } }
+/* 人ごとのタブでは、注文した人を目立たせる */
+#panel-person .order-person { min-width: 140px; font-size: var(--fs-m); color: var(--text); }
+
+/* ===== 今日の上限（カード68） =====
+   品ごとに「〇個まで」を入れる表。入力は iPad で押しやすい大きさ（高さ 56px・数字のキーボード） */
+.limit-hint { margin: 0 0 12px; font-size: var(--fs-s); color: var(--sub); }
+.limit-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+.limit-table th,
+.limit-table td { padding: 8px 16px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.limit-table thead th { font-size: var(--fs-s); color: var(--accent-dark); background: var(--accent-soft); }
+.limit-table tbody th { font-size: var(--fs-m); }
+.limit-table td.num { font-size: var(--fs-l); font-weight: bold; text-align: center; }
+.limit-table thead th:nth-child(2) { text-align: center; }
+.limit-table td:last-child { font-size: var(--fs-s); color: var(--sub); }
+.limit-input {
+  width: 110px;
+  min-height: 56px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  text-align: center;
+  color: var(--text);
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+.limit-input::placeholder { font-size: var(--fs-m); font-weight: normal; color: #bdbab5; }
+.limit-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+/* 上限が入っている行は、入力のわくを紺にして目立たせる */
+.limit-input:not(:placeholder-shown) { border-color: var(--accent); color: var(--accent-dark); }
+.limit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 16px; }
+.limit-save {
+  appearance: none;
+  min-width: 200px;
+  min-height: 60px;
+  padding: 0 28px;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.limit-save:active { transform: scale(.97); }
+.limit-save:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.limit-message { margin: 0; font-size: var(--fs-s); font-weight: bold; color: var(--success); }
+
+/* ===== 今日の注文を止める／再開する（カード71） =====
+   日付の右に置く。ふだんは赤いわく、止めているあいだ（is-stopped）は赤くぬって「止めています」 */
+.office-datebar { flex-wrap: wrap; }
+.office-stop {
+  appearance: none;
+  margin-left: auto;
+  min-height: 56px;
+  padding: 0 22px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--danger);
+  background: #fff;
+  border: 3px solid var(--danger);
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.office-stop.is-stopped { color: #fff; background: var(--danger); }
+.office-stop:active { transform: scale(.97); }
+.office-stop:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* ===== 🧪 練習モード（カード352・354） =====
+   止めるボタン（赤）と まちがえないよう、むらさき（試作の 354 と 同じ色）。オフは 白地＋点線のわく、オンは むらさきで ぬる */
+.office-practice {
+  appearance: none;
+  min-height: 56px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: #5b2a86;
+  background: #fff;
+  border: 3px dashed #7b3fb0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.office-practice[aria-pressed="true"] { color: #fff; background: #6a2fa0; border-style: solid; border-color: #4a1d75; box-shadow: 0 0 0 4px #e6d6f5; }
+.office-practice:active { transform: scale(.97); }
+.office-practice:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.office-practice-band {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  font-weight: bold;
+  color: #3b1560;
+  background: #f3ebfa;
+  border-left: 8px solid #6a2fa0;
+  border-radius: var(--radius);
+}
+.office-practice-band[hidden], .practice-box[hidden] { display: none; }
+.practice-box { padding: 16px; background: #faf6fd; border: 2px dashed #b48ad8; border-radius: var(--radius); }
+.practice-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.practice-head h2 { margin: 0; }
+.practice-count { font-size: var(--fs-s); color: #5b2a86; }
+.practice-hint { margin: 6px 0 12px; font-size: var(--fs-s); color: #5b2a86; }
+.practice-list li { border-left: 6px dashed #b48ad8; }
+.practice-list .practice-empty { color: #5b2a86; border-left: 1px solid var(--line); }
+.practice-tag { min-width: 0; padding: 2px 10px; font-size: var(--fs-s); color: #fff; background: #6a2fa0; border-radius: 999px; }
+.practice-time { font-size: var(--fs-s); color: #5b2a86; }
+.office-practice-clear {
+  min-height: 48px;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: bold;
+  color: #5b2a86;
+  background: #fff;
+  border: 2px solid #7b3fb0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.office-practice-clear.is-armed { color: #fff; background: #5b2a86; border-color: #4a1d75; }
+.office-practice-clear:disabled { opacity: .45; cursor: default; }
+
+/* ===== 品ごとの数を、弁当屋さんの表と同じ列に（カード74） =====
+   品・小盛り・普通・大盛り（td.size）・合計（td.num）・未払い（td.unpaid）・金額。事務室はパソコンで見る前提（はば 1280〜1920px） */
+.summary-table thead th { text-align: center; }
+.summary-table thead th:first-child { text-align: left; }
+.summary-table thead th:last-child { text-align: right; }
+/* 前の「そのうち支払済」（3列目を緑）の色は使わない */
+.summary-table td:nth-child(3),
+.summary-table tfoot td:nth-child(3) { color: inherit; font-weight: normal; }
+.summary-table td.size,
+.summary-table tfoot td.size { width: 9%; font-size: var(--fs-l); font-weight: bold; text-align: center; }
+.summary-table td.size.is-zero { color: #bdbab5; font-weight: normal; }
+.summary-table td.num { width: 10%; font-size: var(--fs-l); text-align: center; color: var(--accent-dark); background: #f7f6f4; }
+.summary-table tfoot td.num { background: var(--accent); color: var(--accent-text); }
+.summary-table td.unpaid { width: 9%; text-align: center; color: #bdbab5; }
+.summary-table tbody tr[data-unpaid]:not([data-unpaid="0"]) td.unpaid { font-size: var(--fs-l); font-weight: bold; color: #b24a0a; }
+.summary-table tfoot td.unpaid { color: #b24a0a; }
+.summary-table td:last-child { white-space: nowrap; }
+/* 売り切れの品：品の名前を赤くし、「売り切れ」の札 */
+.summary-table tbody tr.is-soldout td:first-child { color: var(--danger); font-weight: bold; }
+.soldout-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  line-height: 1.8;
+  color: #fff;
+  background: var(--danger);
+  border-radius: var(--radius-pill);
+  vertical-align: 2px;
+}
+
+
+/* ===== 行事の日・代わりに注文の入れる所（カード94） =====
+   今日の上限（68番）の表とそろえた白い箱。パソコンで見る前提。入力は高さ 56px（48px 以上） */
+.form-box {
+  padding: 16px 20px 18px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+.form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.form-field { display: flex; flex-direction: column; gap: 4px; }
+.form-grow { flex: 1 1 16em; }
+.form-label { font-size: var(--fs-xs); font-weight: bold; color: var(--accent-dark); }
+.form-input { width: 100%; text-align: left; font-size: var(--fs-l); }
+select.form-input { padding-right: 8px; cursor: pointer; }
+.w-class { width: 8em; }
+.w-no { width: 6em; text-align: center; }
+.w-item { width: 13em; }
+.w-size { width: 7em; }
+.w-qty { width: 5em; text-align: center; }
+.w-date { width: 11em; }
+.form-box .limit-actions { margin-top: 14px; }
+
+/* これからの行事の日：小さな札を並べる */
+.event-list-title { margin: 18px 0 6px; }
+.event-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.event-list li {
+  padding: 6px 14px;
+  font-size: var(--fs-s);
+  font-weight: bold;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+}
+
+/* 「事務室が入力」の小さな札（注文の一覧の人の名前のあと）。
+   ⚙️プログラム にお願い：事務室.js で「（事務室が入力）」を文字で足すかわりに
+   <span class="entered-by">事務室が入力</span> を order-person のあとに入れると、この札になる */
+.entered-by {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  line-height: 1.8;
+  color: #fff;
+  background: #6b4fa0;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* ===== ⏸ 止まっている人（カード98） ===== */
+.noshow-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.noshow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  background: var(--card);
+  border-left: 6px solid #6b4fa0;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+.noshow-who { min-width: 8em; font-size: var(--fs-l); font-weight: bold; }
+.noshow-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.noshow-days span {
+  padding: 2px 10px;
+  font-size: var(--fs-s);
+  font-weight: bold;
+  color: #6b4fa0;
+  background: #f1eefb;
+  border-radius: var(--radius-s);
+}
+.noshow-notify {
+  padding: 2px 10px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  color: #8a5a00;
+  background: #fff1cc;
+  border-radius: var(--radius-pill);
+}
+.noshow-actions { display: flex; gap: 10px; margin-left: auto; }
+.noshow-fix,
+.noshow-release {
+  appearance: none;
+  min-height: 52px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.noshow-fix { color: var(--accent-dark); background: #fff; border: 2px solid var(--line); }
+.noshow-release { color: var(--accent-text); background: var(--accent); border: none; }
+.noshow-fix:focus-visible, .noshow-release:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.noshow-fix:active, .noshow-release:active { transform: scale(.97); }
+.noshow-log-title { margin: 18px 0 6px; font-size: var(--fs-xs); font-weight: bold; color: var(--accent-dark); }
+.noshow-log { margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--sub); }
+.noshow-log li { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.noshow-log-time { display: inline-block; min-width: 8em; font-weight: bold; color: var(--text); }
+
+/* ===== どの大きさでも くずれない（カード107） =====
+   スマホ：タブが はみ出さないように、横に すべらせて見る（字も少し小さく） */
+@media (max-width: 599px) {
+  .office-tabs { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .office-tabs::-webkit-scrollbar { display: none; }
+  .office-tab { flex: 0 0 auto; padding: 0 16px; font-size: var(--fs-m); white-space: nowrap; }
+}
+
+/* ===== 事務室の画面を洗練する（カード110・仕様書/デザインの方針.md に合わせる） =====
+   数字は はばがずれない字。表の数は右（または まん中）でそろえる。タブ・ボタンは 48px 以上 */
+.summary-table td, .summary-table th, .limit-table td, .order-price, .order-no, .cal-count, .cal-yen, .cal-date {
+  font-variant-numeric: tabular-nums;
+}
+.office-tab { min-height: 56px; }
+.office-section { margin-top: var(--sp-5); }
+.office-section h2 { font-size: var(--fs-l); }
+.summary-table, .limit-table, .form-box, .order-list li, .noshow-row { box-shadow: var(--shadow-1); }
+.office-paid, .office-cancel, .limit-save, .noshow-fix, .noshow-release { min-height: 48px; }
+.office-paid:active, .office-cancel:active, .limit-save:active, .noshow-fix:active, .noshow-release:active,
+.office-tab:active, .office-date-step:active, .office-stop:active { transform: scale(.97); }
+.office-paid, .office-cancel, .limit-save, .noshow-fix, .noshow-release, .office-tab, .office-date-step, .office-stop {
+  transition: transform var(--dur-press) var(--ease-standard);
+}
+
+
+/* ===== 仕上げの点検（カード133） ===== */
+/* iPad 縦（はば 1023px まで）でもタブが はみ出さないように、横に すべらせて見る（タブが増えたため） */
+@media (max-width: 1023px) {
+  .office-tabs { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .office-tabs::-webkit-scrollbar { display: none; }
+  .office-tab { flex: 0 0 auto; white-space: nowrap; }
+}
+/* iPad 縦（820px）で 5つのタブが切れずに1行に入るよう、タブの左右の余白をせまく（カード147）。
+   入りきらない はば（スマホ）は 上のとおり横にすべらせる */
+@media (max-width: 1023px) {
+  .office-tabs { gap: 6px; }
+  .office-tab { padding: 0 14px; }
+}
+/* 卒業した人の記録を消す：「消す」は赤いわくで目立たせる（まちがえて押さないよう 確かめのあとだけ出る） */
+.purge-do {
+  appearance: none;
+  min-height: 56px;
+  padding: 0 var(--sp-4);
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: 700;
+  color: var(--danger, #c62828);
+  background: #fff;
+  border: 3px solid var(--danger, #c62828);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.purge-do[hidden] { display: none; }
+.purge-log { margin: var(--sp-2) 0 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--sub); }
+.purge-log li { padding: var(--sp-1) 0; border-bottom: 1px dashed var(--line); }
+
+/* 上の帯の「🏷 食札」（office-labels・カード124）：紺の帯の上で読める 白いわくの小さなボタンに（カード133） */
+.office-labels {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: var(--sp-1) 0;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+  border: 2px solid rgba(255, 255, 255, .7);
+  border-radius: var(--radius-pill);
+}
+.office-labels:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ===== 画面の幅の点検（カード205） =====
+   スマホ（はば 599px まで）：タブが横にすべる形で、「みんなの感想」から右が画面の外にかくれていた → 折り返して全部見せる */
+@media (max-width: 599px) {
+  .office-tabs { flex-wrap: wrap; gap: 6px; overflow: visible; }
+  .office-tab { flex: 1 1 auto; padding: 0 12px; border-radius: var(--radius); }
+}
+
+/* 動きを減らす設定（デザインの方針：CSS の終わりに かならず入れる） */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ===== 飾りをへらす（カード234）：わく → 影。見出しの帯の線をとる ===== */
+.order-list li,
+.review-row {
+  border: 0;
+  box-shadow: var(--shadow-1);
+}
+.order-list li[data-status="未払い"] { border-left: 6px solid #f26b1d; } /* 未払いの しるしの線は のこす（大事な所） */
+.office-tabs { border-bottom: 0; }
+.office-cancel { border-color: transparent; background: var(--gray-1); }
+.office-date-input,
+.limit-input { border-color: var(--gray-2); background: var(--card); }  /* カード271 ⑤：灰色の地だと 使えない欄に見えた（234番）→ 白い地＋うすい線 */
+.office-date-input:focus,
+.limit-input:focus { border-color: var(--accent); }
+.office-section h2,
+.summary-table thead th { color: var(--text); }
+.office-tab:not([aria-selected="true"]) { color: var(--text); }
+.bill-print-link { color: var(--accent-dark); } /* ふつうのリンクの青を出さない */
+
+/* 💴 売り上げ（カード239・⚙️プログラム が いちばん少しだけ。見た目は 🎨デザイン にお願い）。横棒は 暖色 */
+.sales-range { display: flex; gap: 8px; margin: 8px 0 12px; }
+.sales-range-btn { min-height: 44px; min-width: 96px; padding: 0 16px; font: inherit; font-weight: bold; color: var(--text); background: var(--card, #fff); border: 2px solid var(--line); border-radius: 999px; cursor: pointer; }
+.sales-range-btn[aria-pressed="true"] { color: #fff; background: #e8711a; border-color: #e8711a; }
+.sales-total { margin: 4px 0; font-size: 18px; }
+.sales-total strong { font-size: 32px; }
+.sales-bars { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.sales-bar { display: grid; grid-template-columns: minmax(8em, 14em) 1fr auto; align-items: center; gap: 10px; }
+.sales-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sales-bar-track { height: 18px; background: #f3ece4; border-radius: 9px; overflow: hidden; }
+.sales-bar-fill { display: block; height: 100%; width: var(--w, 0%); background: linear-gradient(90deg, #f6a623, #e8711a); border-radius: 9px; }
+.sales-bar-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sales-staff-line, .sales-bills { margin: 8px 0 0; }
+/* 事務室から 全部さわれる（カード243・⚙️プログラム が いちばん少しだけ。見た目は 🎨デザイン にお願い） */
+.office-unreceive, .office-point-use, .office-stop { min-height: 44px; padding: 0 14px; font: inherit; font-weight: bold; color: var(--text); background: var(--card, #fff); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; white-space: nowrap; }
+.office-point-use { border-color: #e8711a; }
+.office-stop[aria-pressed="true"] { color: #fff; background: #b3261e; border-color: #b3261e; }
+
+/* ===== iPad の Teams（左の列と上の帯の分 せまい）でも くずれない（カード271・11/23 18時 先生） =====
+   はば 600・700・820・1024・1180px で 横に はみ出さない・タブが 切れない・字とボタンは 小さすぎず 大きすぎず */
+/* タブ：入らなければ 2行に 折り返す（横に はみ出さない）。丸い 札の形・高さ 48px */
+.office-tabs { flex-wrap: wrap; row-gap: 6px; }
+.office-tab { flex: 0 1 auto; min-height: 48px; padding: 0 16px; font-size: var(--fs-s); border-radius: var(--radius-pill); }
+@media (min-width: 1024px) { .office-tab { padding: 0 20px; font-size: var(--fs-m); } }
+@media (max-width: 599px) { .office-tab { flex: 0 1 auto; } }
+/* 表：はばより 広いときは 表の中だけ 横に動く（画面ぜんたいは 横に動かない）。見出しの字は 1字ずつ 折れると 読めないので 折り返さない */
+.office-panel { overflow-x: auto; }
+@media (max-width: 1023px) {
+  .summary-table th, .summary-table td { padding: 8px 10px; font-size: var(--fs-s); }
+}
+/* 上：パンくずは 出さない（画面の切りかえは 上の ボタンの列）。札と題名を 1行に、説明の1文は 出さない（開いたら すぐ使える・250番と同じ考え） */
+.office-labels { color: var(--text); border-color: var(--gray-2); background: var(--card); }  /* ⑤：白い地の帯（234番）で 白い字の「🏷 食札」が 見えなくなっていた */
+.office-labels:focus-visible { outline-color: var(--focus); }
+body.office .breadcrumb { display: none; }
+body.office .site-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 16px; }
+body.office .site-title { margin: 0; font-size: var(--fs-l); }
+body.office .site-lead { display: none; }
+.office-badge { margin-bottom: 0; }
+
+/* 🎤進行 11/23：hidden の付いたものは かならず かくす（1.10 で .item の display:flex が [hidden] に 勝って 見出しで しぼれなくなった） */
+[hidden] { display: none !important; }
+
+/* ===== カード302：書き出す（CSV）の「いつから」「いつまで」が iPhone の幅で かさなる → 並べ方を決める =====
+   ふだんは 横に2つ（入りきらなければ 折り返す）。はば 599px まで（iPhone）は たてに ならべ、欄を はばいっぱいに */
+.export p:has(> label > #export-from) { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.export p:has(> label > #export-from) > label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.export #export-from,
+.export #export-to { min-height: 44px; padding: 0 8px; font: inherit; }
+@media (max-width: 599px) {
+  .export p:has(> label > #export-from) { flex-direction: column; align-items: stretch; }
+  .export p:has(> label > #export-from) > label { justify-content: space-between; }
+  .export #export-from,
+  .export #export-to { flex: 1 1 auto; min-width: 0; }
+}
+
+/* カード317：押す所を 44px 以上に（iPhone・iPad）。月・日付・CSV・書き出す しゅるい・読みなおす 間かく */
+body.office input[type="date"],
+body.office input[type="month"] { min-height: 44px; }
+#bill-csv, #bill-sheet-print { min-height: 44px; padding: 0 16px; } /* カード313：先生の一覧表を印刷 も 同じ 大きさ */
+#export-kinds label { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding-right: 8px; cursor: pointer; }
+#kakutei-every { min-height: 44px; margin-block: -12px; padding: 0 8px; font: inherit; }
+
+/* ===== カード325：iPhone（〜599px）で「品ごとの数」の表が 横に はみ出さないように =====
+   品の名前は 折りかえす・見出しは 小さい字で 2行も よい・すき間と 数の字を 小さく */
+@media (max-width: 599px) {
+  .summary-table th, .summary-table td { padding: 6px 4px; }
+  .summary-table td:first-child { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  .summary-table thead th { font-size: var(--fs-xs); white-space: normal; line-height: 1.3; }
+  .summary-table td.num { font-size: var(--fs-m); }
+  .summary-table td, .summary-table tfoot td { font-size: var(--fs-s); }
+}
+/* ===== カード330：小さいボタンと まぎらわしい色 =====
+   ・「上限を こえて 入れる」（代わりに注文）：注意の 行いなので 赤い わくの ボタン・高さ 48px
+   ・「請求した」（月末の請求）：ほかの 保存ボタンと 同じ オレンジの 形・高さ 48px。請求済（押せない）は 灰色
+   ・代わりに注文の お知らせ：「足しました」は 緑、注意・まちがい（is-warn）は 赤 */
+.office-order-force {
+  appearance: none;
+  min-height: 48px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--danger);
+  background: #fff;
+  border: 3px solid var(--danger);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.office-order-force[hidden] { display: none; }
+.bill-done {
+  appearance: none;
+  min-height: 48px;
+  margin-top: var(--sp-2, 8px);
+  padding: 0 24px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.bill-done:disabled { color: var(--sub); background: var(--gray-1); cursor: default; }
+.office-order-force:active, .bill-done:not(:disabled):active { transform: scale(.97); }
+.office-order-force:focus-visible, .bill-done:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+#office-order-message.is-warn { color: var(--danger); }
+/* カード322：「取り消す」は「受け取り済にする」から 16px 以上 はなし、赤の ふち（上の 234番の「ふちを 消す」より あとに 書いて 勝たせる） */
+.order-list .office-cancel { margin-left: 16px; color: #b3261e; border: 2px solid #e5a29b; background: var(--card); }
+.order-list .office-cancel-yes { margin-left: 8px; color: #fff; background: #b3261e; border-color: #b3261e; }
+
+/* カード333：📠 FAX の 頭の 入力（ひらく 所も 44px） */
+.fax-head-edit summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: bold; }
+.fax-head-edit label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 12px 8px 0; }
+
+/* カード344：FAX の 頭の 入れる所を 広く（番号が ぜんぶ 見える）・空の ときの 注意は 赤 */
+.fax-head-edit .limit-input { width: 16em; max-width: 100%; }
+.fax-head-edit input[type="tel"].limit-input { width: 14em; }   /* 「0000-00-0000-0000」（17字）まで ぜんぶ 見える */
+.print-msg { margin: 0 0 8px; font-weight: bold; }
+.print-msg:empty { display: none; }
+.print-msg.is-warn { color: var(--danger); }
+
+/* カード353：「だれの 分」「見本」の 選ぶ所が 見切れていた（幅 110px・大きい字）→ 字を 少し小さく・幅は 中身に 合わせる */
+.print-who label, .print-view label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--fs-m); }
+.print-who .limit-input, .print-view .limit-input { width: auto; max-width: 100%; font-size: var(--fs-m); text-align: left; }
+
+/* カード400（役の通し 5回目 B2）：「✓ 来て 受け取っていた」を となりの「↩ 入れまちがい」「🚫 来なかった」と 同じ 大きさの ボタンの 形に（高さ 44px・字 16px） */
+.office-noshow-fix {
+  min-height: 44px;
+  margin-left: 8px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--fs-s, 16px);
+  font-weight: bold;
+  border: 2px solid var(--accent-dark);
+  border-radius: 22px;
+  background: #fff;
+  color: var(--accent-dark);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.office-noshow-fix:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.office-noshow-fix:active { transform: scale(.97); }
+/* カード400：iPhone では 「✓ 来て 受け取っていた」「↩ 入れまちがい」が 横に はみ出さないよう、字を 折り返して 行いっぱいの ボタンに
+   （「↩ 入れまちがい」の 形は JS の style で 付いているので !important で 上書き） */
+@media (max-width: 599px) {
+  .office-noshow-fix,
+  .office-noshow-undo {
+    flex: 1 1 100%;
+    margin-left: 0 !important;
+    padding: 6px 14px !important;
+    white-space: normal !important;
+    line-height: 1.4;
+  }
+}

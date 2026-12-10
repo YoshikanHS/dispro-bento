@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部品の「試験（先生用）」をローカルで確かめる（カード191）</title>
+<!-- 使い方：npm run build のあと、bento-order のフォルダを いちばん上にして ローカルのサーバーで開き、tools/local-check-test.html（?owner=0 で 持ち主でない人）
+     ・部品と同じ lib/test/testScreen.js を、にせの spHttpClient（この中の にせ SharePoint・どこにも つながない）で 動かす -->
+<script type="importmap">
+{ "imports": {
+  "tslib": "/node_modules/tslib/tslib.es6.js",
+  "@microsoft/sp-http": "/tools/local-check/sp-http-stub.js",
+  "/lib/test/realTest.generated": "/lib/test/realTest.generated.js"
+} }
+</script>
+</head>
+<body style="margin:0;">
+  <div id="host"></div>
+  <script type="module">
+    import { renderTestScreen } from '../lib/test/testScreen.js';
+    // にせ SharePoint（読む・足す・$filter の eq／ge）
+    let nextId = 1;
+    const now = () => new Date().toISOString();
+    const lists = {
+      メニュー: [{ ID: nextId++, Title: 'チキン南蛮弁当', ItemId: 'chickennanban', Code: 'A', Price: 500, Shop: 'bento', Category: 'bento', SortOrder: 1, Created: now(), Author: { Title: 'DX ラボ', Id: 1 } }],
+      上限: [], 売り切れ: [], 止めた日: [], '注文_2026-12': [], '受付_2026-12': [], '状態の記録_2026-12': [],
+    };
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function fake(method, url, body) {
+      await sleep(20 + Math.random() * 60);
+      const res = (status, obj = {}) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => JSON.parse(JSON.stringify(obj)) });
+      const u = decodeURIComponent(url);
+      if (u.includes('/_api/web/currentuser')) return res(200, { Id: 1 });
+      const m = u.match(/lists\/getbytitle\('(.+?)'\)\/items/);
+      if (!m || !lists[m[1]]) return res(404);
+      if (method === 'GET') {
+        let rows = lists[m[1]];
+        const f = u.match(/\$filter=(\w+) (eq|ge) '([^']+)'/);
+        if (f) rows = rows.filter((r) => (f[2] === 'eq' ? String(r[f[1]]) === f[3] : String(r[f[1]]) >= f[3]));
+        return res(200, { value: rows });
+      }
+      const row = { ...JSON.parse(body), ID: nextId++, Created: now(), Author: { Title: 'DX ラボ', Id: 1 } };
+      lists[m[1]].push(row);
+      return res(201, row);
+    }
+    const spHttpClient = { get: (url) => fake('GET', url), post: (url, _c, o) => fake('POST', url, o && o.body) };
+    const owner = new URLSearchParams(location.search).get('owner') !== '0';
+    renderTestScreen(document.getElementById('host'), owner, spHttpClient, 'https://fake.example/sites/test');
+    window.localCheckLists = lists;
+  </script>
+</body>
+</html>

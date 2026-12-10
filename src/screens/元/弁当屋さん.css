@@ -1,0 +1,795 @@
+/* 弁当屋さんの画面（カード59・73。1つの画面のタブで 表（案A）と 大きな札（案B）を切りかえる）
+   色・文字は style.css の :root を使い、弁当屋さんの画面だけ下の色に変える。
+   前は「作る人の画面」と分かるように緑にしていた。カード234（11/22 会議「色は暖色の1色」）で
+   注文画面と同じオレンジ（style.css の :root）にそろえた（緑は「できた」の札＝ --success だけ）。
+   厨房で少しはなれて見ても読めるように、数の文字を大きくしている */
+body.shop {
+  /* 厨房から はなれて読む数だけ、方針の6段より大きい2段を使う（カード59「厨房で見ても読める大きな文字」・カード110） */
+  --fs-display: 48px;     /* 受け取りの控えの番号・全部の合計 */
+  --fs-hero: 64px;        /* 品ごとの札の数 */
+  --danger: #c0392b;       /* 赤：「売り切れ」「注文を止める」だけに使う */
+  --danger-soft: #fbe5e2;
+  /* 数の字：太く読みやすい字（11/18 放課後「もうちょっとフォントを変えたい」）。BIZ UDPゴシックが無い iPad では ヒラギノの太字になる */
+  --num-font: "BIZ UDPGothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  --card: #ffffff;
+  padding: 0;              /* 注文画面のカート欄の空き（style.css）を消す */
+}
+
+/* ---------- いちばん上（日付・注文を止める） ---------- */
+.shop-top {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 12px 20px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.shop-badge {
+  display: inline-block;
+  padding: 2px 12px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+.shop-title { margin: 4px 0 0; font-size: var(--fs-xl); color: var(--accent-dark); }
+.shop-heading { flex: 1 1 auto; }
+.shop-date {
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--text);
+  white-space: nowrap;
+}
+/* 日付は押すと次の日・長く押すと前の日（弁当屋さん.js が role="button" を付ける）。
+   押せると分かるよう 白い丸い札にし、高さ 48px（カード148） */
+.shop-date[role="button"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 var(--sp-3);
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform var(--dur-press) var(--ease-standard);
+}
+.shop-date[role="button"]:active { transform: scale(.97); }
+.shop-date[role="button"]:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* 「今日の注文を止める」：赤いわく。止めている間は is-stopped で赤くぬる */
+.shop-stop {
+  min-height: 64px;
+  padding: 0 24px;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--danger);
+  background: #fff;
+  border: 3px solid var(--danger);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.shop-stop.is-stopped { color: #fff; background: var(--danger); }
+
+/* 止めている間に出す帯（ふだんは hidden） */
+.shop-stopped {
+  max-width: calc(var(--page-max) - 40px);
+  margin: 12px auto 0;
+  padding: 12px 20px;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-radius: var(--radius);
+}
+
+.shop-main {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+}
+.shop-note { margin: 16px 0 0; font-size: var(--fs-xs); color: var(--sub); }
+
+/* 売り切れ・再開のボタン（案A・案B 共通） */
+.shop-soldout {
+  min-height: 56px;
+  min-width: 168px;
+  padding: 0 16px;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--danger);
+  background: #fff;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+/* 売り切れ中の品のボタンは「再開する」（緑） */
+.is-soldout .shop-soldout { color: #fff; background: var(--accent); border-color: var(--accent); }
+.soldout-tag {
+  display: none;
+  margin-left: 8px;
+  padding: 2px 10px;
+  font-size: var(--fs-s);
+  font-weight: bold;
+  color: #fff;
+  background: var(--danger);
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+}
+.is-soldout .soldout-tag { display: inline-block; }
+
+/* ---------- 案A「表」 ---------- */
+.shop-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--card);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+.shop-table th, .shop-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.shop-table thead th {
+  font-size: var(--fs-m);
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  text-align: center;
+}
+.shop-table thead th:first-child { text-align: left; }
+.shop-table .col-name { font-size: var(--fs-l); font-weight: bold; text-align: left; }
+.shop-table .col-num { font-size: var(--fs-xl); font-weight: bold; text-align: center; font-variant-numeric: tabular-nums; }
+.shop-table .col-total { font-size: var(--fs-2xl); color: var(--accent-dark); background: #faf9f8; }
+.shop-table .col-btn { text-align: right; width: 1%; }
+.shop-table .is-zero { color: #bdbab5; }          /* 0 と「—」はうすく */
+.shop-table tbody tr.is-soldout > * { background: #fdf3f1; }
+.shop-table tbody tr.is-soldout .col-name { color: var(--danger); }
+.shop-table tfoot td {
+  font-size: var(--fs-l);
+  font-weight: bold;
+  background: var(--accent-soft);
+  border-bottom: 0;
+}
+.shop-table tfoot .col-num { font-size: var(--fs-2xl); }
+.shop-table tfoot .col-total { font-size: var(--fs-2xl); color: #fff; background: var(--accent); }
+
+/* ---------- 案B「大きな札」 ---------- */
+.shop-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 28px;
+  margin: 0 0 16px;
+  padding: 14px 24px;
+  color: #fff;
+  background: var(--accent);
+  border-radius: var(--radius);
+}
+.shop-sum-total { font-size: var(--fs-l); font-weight: bold; }
+.shop-sum-total strong { font-size: var(--fs-display); margin: 0 4px; }
+.shop-sum-part { font-size: var(--fs-l); }
+.shop-sum-part strong { font-size: var(--fs-xl); margin-left: 4px; }
+
+.shop-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--card);
+  border: 3px solid transparent;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+.shop-card.is-soldout { border-color: var(--danger); background: #fdf3f1; }
+.shop-card-name { margin: 0; font-size: var(--fs-l); }
+.shop-card.is-soldout .shop-card-name { color: var(--danger); }
+.shop-card-total { margin: 0; font-size: var(--fs-m); color: var(--sub); }
+.shop-card-total strong {
+  font-size: var(--fs-hero);
+  line-height: 1.1;
+  color: var(--accent-dark);
+  font-variant-numeric: tabular-nums;
+}
+.shop-card-sizes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+.shop-card-sizes div {
+  padding: 4px 0;
+  text-align: center;
+  background: var(--accent-soft);
+  border-radius: var(--radius-s);
+}
+.shop-card-sizes dt { font-size: var(--fs-xs); color: var(--accent-dark); }
+.shop-card-sizes dd { margin: 0; font-size: var(--fs-l); font-weight: bold; font-variant-numeric: tabular-nums; }
+.shop-card-sizes .is-zero dd { color: #bdbab5; }
+.shop-card .shop-soldout { width: 100%; margin-top: auto; }
+
+/* iPad 縦・スマホ：表の文字を少し小さくして、横にはみ出さないように */
+@media (max-width: 1023px) {
+  .shop-table th, .shop-table td { padding: 8px 8px; }
+  .shop-table .col-name { font-size: var(--fs-l); }
+  .shop-table .col-num { font-size: var(--fs-l); }
+  .shop-soldout { min-width: 0; font-size: var(--fs-s); }
+}
+@media (max-width: 599px) {
+  .shop-table-wrap { overflow-x: auto; }
+}
+
+/* ---------- 見方のタブ（カード73） ---------- */
+.shop-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  border-bottom: 3px solid var(--accent);
+}
+.shop-tab {
+  appearance: none;
+  min-height: 60px;
+  padding: 0 28px;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: none;
+  border-radius: var(--radius) 16px 0 0;
+  cursor: pointer;
+}
+.shop-tab[aria-selected="true"] { color: var(--accent-text); background: var(--accent); }
+.shop-tab:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.shop-panel[hidden] { display: none; }
+/* iPad 縦（はば 1023px まで）：字の途中で2行に折れないよう、1行のまま 少し小さく（カード147。事務室のタブと同じ形） */
+@media (max-width: 1023px) {
+  .shop-tab { flex: 0 1 auto; padding: 0 16px; font-size: var(--fs-m); white-space: nowrap; }
+}
+
+/* 数の字を太く読みやすく（合計・札の数・量の内訳・表の数） */
+.shop-sum strong,
+.shop-card-total strong,
+.shop-card-sizes dd,
+.shop-table .col-num {
+  font-family: var(--num-font);
+  font-weight: 700;
+}
+.shop-card-total strong { font-size: var(--fs-hero); }
+.shop-card-sizes dd { font-size: var(--fs-xl); }
+.shop-card-name { font-weight: 700; }
+
+/* ---------- 🧾 受け取り（カード81） ----------
+   パン売り場で iPad 横。控えの番号を大きく、「受け取り済」を押しやすく。受け取り済の行は灰色 */
+.pickup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 16px;
+}
+.pickup-search-label { font-size: var(--fs-m); font-weight: bold; color: var(--accent-dark); }
+.pickup-search {
+  width: 200px;
+  min-height: 60px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--fs-xl);
+  font-weight: bold;
+  border: 3px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.pickup-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.pickup-count { margin: 0 0 0 auto; font-size: var(--fs-m); color: var(--sub); }
+.pickup-count strong { font-family: var(--num-font); font-size: var(--fs-l); color: var(--accent-dark); }
+
+.pickup-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.pickup-row {
+  display: grid;
+  grid-template-columns: 150px 150px minmax(0, 1fr) 100px 220px;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 10px 16px;
+  background: var(--card);
+  border: 3px solid transparent;
+  border-left: 10px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+.pickup-no {
+  font-family: var(--num-font);
+  font-size: var(--fs-display);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent-dark);
+  white-space: nowrap;
+}
+.pickup-who { font-size: var(--fs-l); font-weight: bold; white-space: nowrap; }
+.pickup-items { font-size: var(--fs-l); }
+.pickup-price { font-family: var(--num-font); font-size: var(--fs-l); font-weight: 700; text-align: right; white-space: nowrap; }
+/* カード396：200円引きは 下に 小さく（もらう 金額は 上の 大きい 数字） */
+.pickup-discount { display: block; font-size: var(--fs-s); font-weight: 700; color: var(--accent-dark); }
+.pickup-row.is-done .pickup-discount { color: #8c8882; }
+.pickup-done {
+  appearance: none;
+  min-height: 64px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pickup-done:active { transform: scale(.97); }
+.pickup-done:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* 受け取り済の行：灰色にして、番号に線。ボタンは白に灰色の字 */
+.pickup-row.is-done { background: #efedea; border-left-color: #c9c5bf; box-shadow: none; }
+.pickup-row.is-done .pickup-no { color: #9a968f; text-decoration: line-through; text-decoration-thickness: 3px; }
+.pickup-row.is-done .pickup-who,
+.pickup-row.is-done .pickup-items,
+.pickup-row.is-done .pickup-price { color: #8c8882; }
+.pickup-row.is-done .pickup-done { color: #6b6762; background: #fff; border: 2px solid #d6d2cc; }
+
+/* iPad 縦・スマホ：2段にする（上に番号・人・金額、下に品とボタン） */
+@media (max-width: 1023px) {
+  .pickup-row { grid-template-columns: auto 1fr auto; }
+  .pickup-items { grid-column: 1 / 3; }
+  .pickup-done { grid-column: 3; }
+}
+
+/* ---------- 💴 売り上げ（カード83） ---------- */
+.sales { margin: 0 0 16px; }
+.sales-title { margin: 0 0 8px; font-size: var(--fs-l); color: var(--accent-dark); }
+.sales-title small { font-size: var(--fs-xs); font-weight: normal; color: var(--sub); }
+.sales-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.sales-box {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 20px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+.sales-label { font-size: var(--fs-m); font-weight: bold; color: var(--sub); margin-right: auto; }
+.sales-num { font-family: var(--num-font); font-size: var(--fs-2xl); font-weight: 700; color: var(--accent-dark); }
+.sales-unit { font-size: var(--fs-m); font-weight: bold; }
+/* 🏫 先生の分（月末に請求）（sales-staff・カード155。中身は ⚙️プログラム 151番が書く）
+   売り上げとまちがえないよう、白い箱にしないで 小さめ・灰色の字・点線のわくで そえるだけ。数字は はばをそろえる */
+.sales-staff {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-s);
+  line-height: 1.5;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-s);
+}
+.sales-staff[hidden] { display: none; }
+
+/* ===== どの大きさでも くずれない（カード107） ===== */
+/* スマホ：タブが はみ出さないように、横に すべらせて見る */
+@media (max-width: 599px) {
+  .shop-tabs { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .shop-tabs::-webkit-scrollbar { display: none; }
+  .shop-tab { flex: 0 0 auto; padding: 0 16px; font-size: var(--fs-m); white-space: nowrap; }
+  .shop-top { padding: 10px 16px 0; }
+  .shop-main { padding: 12px 16px 40px; }
+  .shop-title { font-size: var(--fs-l); }
+  .shop-date { font-size: var(--fs-l); }
+  .shop-stop { width: 100%; }
+}
+
+/* 「📷 QR を読む」（pickup-scan・動きは ⚙️プログラム カード106）。カメラで控えの QR を読む大きなボタン */
+.pickup-scan {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 0 24px;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--accent-text);
+  background: var(--accent-dark);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.pickup-scan:active { transform: scale(.97); }
+.pickup-scan:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* 受け取りは スマホ縦で使う（売る場所に Wi-Fi が無いため）：
+   番号を大きく、「QR を読む」と「受け取り済」は はば いっぱいで 親指で押せる形に */
+@media (max-width: 599px) {
+  .pickup-bar { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .pickup-scan { width: 100%; min-height: 72px; font-size: var(--fs-l); }
+  .pickup-search-label { font-size: var(--fs-s); }
+  .pickup-search { width: 100%; }
+  .pickup-count { margin: 0; text-align: right; }
+  .pickup-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    padding: 12px 14px;
+  }
+  .pickup-no { font-size: var(--fs-display); grid-column: 1; }
+  .pickup-price { grid-column: 2; grid-row: 1; align-self: center; }
+  .pickup-who { grid-column: 1 / -1; font-size: var(--fs-m); }
+  .pickup-items { grid-column: 1 / -1; font-size: var(--fs-m); }
+  .pickup-done { grid-column: 1 / -1; width: 100%; min-height: 64px; font-size: var(--fs-l); }
+}
+
+/* ===== 弁当屋さんの画面を洗練する（カード110・仕様書/デザインの方針.md に合わせる） ===== */
+.shop-card-total strong, .shop-sum-total strong { font-size: var(--fs-hero); line-height: 1.1; }
+.shop-sum-total strong { font-size: var(--fs-display); }
+.pickup-no { font-size: var(--fs-display); }
+.shop-card, .shop-table, .sales-box, .pickup-row { box-shadow: var(--shadow-1); }
+.shop-card, .pickup-row { border-radius: var(--radius); }
+.shop-tab { min-height: 56px; }
+.shop-soldout, .shop-stop, .pickup-done, .pickup-scan, .shop-tab, .cal-step, .cal-day {
+  transition: transform var(--dur-press) var(--ease-standard);
+}
+.shop-soldout:active, .shop-stop:active, .pickup-done:active, .pickup-scan:active, .shop-tab:active, .cal-step:active, .cal-day:active { transform: scale(.97); }
+.shop-table .col-num, .shop-card-sizes dd, .sales-num, .pickup-price, .pickup-count strong { font-variant-numeric: tabular-nums; }
+/* スマホの受け取り：番号はもう少し大きく（親指で使う画面） */
+@media (max-width: 599px) {
+  .pickup-no { font-size: 52px; }
+}
+
+/* ===== 受け取り（新しい形・カード120） =====
+   番号タイル（押すと すっと灰色になって後ろへ）・テンキー・「送る待ち」の札。スマホ縦と iPad で親指で押しやすく */
+.pickup-v2[hidden] { display: none; }
+/* 119番で新しい形にするとき、前の一覧と探す欄に hidden を付ければ消える */
+.pickup-list[hidden], .pickup-search-label[hidden], .pickup-search[hidden], .pickup-count[hidden] { display: none; }
+.pickup-v2 { display: grid; gap: var(--sp-3); }
+
+/* 📶 送る待ち：電波が弱くて まだ送れていない数（小さな札） */
+.pickup-pending {
+  justify-self: start;
+  margin: 0;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: #7a4b00;
+  background: #fff3cd;
+  border-radius: var(--radius-pill);
+}
+.pickup-pending[hidden] { display: none; }
+
+/* 番号タイル：大きな番号・品と量・金額。クラス・名前は小さく */
+.pickup-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pickup-tiles li:has(.is-done) { order: 1; }        /* 受け取り済は いちばん後ろへ */
+.pickup-tile {
+  appearance: none;
+  display: grid;
+  grid-template-areas: "no price" "items items" "who who";
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  align-content: start;
+  gap: 0 var(--sp-2);
+  width: 100%;
+  min-height: 112px;
+  padding: var(--sp-2) var(--sp-3);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--card);
+  border: 3px solid transparent;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-standard), opacity var(--dur-small) var(--ease-standard);
+}
+.pickup-tile-no { grid-area: no; font-family: var(--num-font); font-size: var(--fs-display); font-weight: 700; line-height: 1.1; color: var(--accent-dark); font-variant-numeric: tabular-nums; }
+.pickup-tile-price { grid-area: price; font-size: var(--fs-m); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pickup-tile-items { grid-area: items; font-size: var(--fs-s); font-weight: 700; line-height: 1.3; }
+.pickup-tile-who { grid-area: who; font-size: var(--fs-xs); color: var(--sub); }
+.pickup-tile-who:empty { display: none; }
+.pickup-tile:active { transform: scale(.97); }
+.pickup-tile:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* 押した（受け取り済）：灰色にうすく */
+.pickup-tile.is-done { background: var(--gray-1); box-shadow: none; opacity: .6; }
+.pickup-tile.is-done .pickup-tile-no { color: var(--gray-3); text-decoration: line-through; }
+/* テンキーで見つけた：わくが光る（1回だけ） */
+@keyframes found { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
+.pickup-tile.is-found { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow-2); animation: found var(--dur-panel) var(--ease-enter); }
+
+/* 元にもどす（5秒だけ） */
+.pickup-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  font-size: var(--fs-s);
+  color: #fff;
+  background: rgba(30, 40, 30, .9);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+}
+.pickup-undo[hidden] { display: none; }
+.pickup-undo-btn {
+  appearance: none;
+  min-height: 48px;
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: #fff;
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, .7);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+/* テンキー：3列×4段。キーは高さ 64px（親指で押しやすい） */
+.pickup-pad {
+  padding: var(--sp-2);
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+}
+.pickup-pad-display {
+  min-height: 56px;
+  margin: 0 0 var(--sp-2);
+  padding: 0 var(--sp-3);
+  font-family: var(--num-font);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 56px;
+  text-align: right;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border-radius: var(--radius-s);
+  font-variant-numeric: tabular-nums;
+}
+.pickup-pad-display:empty::before { content: "番号を押す"; font-size: var(--fs-s); font-weight: 400; color: var(--sub); }
+.pickup-pad-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.pad-key {
+  appearance: none;
+  min-height: 64px;
+  font: inherit;
+  font-family: var(--num-font);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--text);
+  background: var(--gray-1);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-standard);
+}
+.pad-key:active { transform: scale(.97); background: var(--accent-soft); }
+.pad-key:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pad-clear, .pad-back { font-family: var(--font); font-size: var(--fs-m); color: var(--sub); }
+
+/* iPad 横・パソコン（はば 1024px 以上）：左にタイル、右にテンキー */
+@media (min-width: 1024px) {
+  .pickup-v2 { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .pickup-pending, .pickup-undo { grid-column: 1 / -1; }
+  .pickup-tiles { grid-column: 1; grid-row: 2; }
+  .pickup-pad { grid-column: 2; grid-row: 2; position: sticky; top: var(--sp-3); }
+}
+/* スマホ縦：タイルは2列。テンキーは画面の下にずっと出す（親指の届く所） */
+@media (max-width: 599px) {
+  .pickup-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pickup-tile { min-height: 104px; padding: var(--sp-2); }
+  .pickup-v2 { padding-bottom: 260px; }   /* 下のテンキーに かくれないように */
+  .pickup-pad {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    padding: var(--sp-2) var(--sp-3) calc(var(--sp-2) + env(safe-area-inset-bottom));
+    border-radius: var(--radius) var(--radius) 0 0;
+    box-shadow: var(--shadow-2-up);
+  }
+  .pickup-pad-display { min-height: 40px; margin-bottom: var(--sp-1); line-height: 40px; font-size: var(--fs-xl); }
+  .pickup-pad-keys { gap: var(--sp-1); }
+  .pad-key { min-height: 48px; font-size: var(--fs-l); }
+}
+
+/* 「🏷 食札」（shop-labels・カード124）：押しやすい わくのボタンに（カード133） */
+.shop-labels {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-m);
+  font-weight: 700;
+  color: var(--accent-dark);
+  text-decoration: none;
+  background: #fff;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+}
+.shop-labels:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* 🏫 職員室へ届ける（staff-delivery・カード146。中身は ⚙️プログラム の 弁当屋さん.js が作る）
+   先生の分は 運ぶので、受け取りのタイルとは別の「うすい緑の箱」にまとめる。1人分は白い行、「届けた」は 押しやすい 56px */
+.staff-delivery {
+  margin: 0 0 var(--sp-4);
+  padding: var(--sp-3);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+.staff-delivery[hidden] { display: none; }
+.staff-delivery h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-l); color: var(--accent-dark); }
+.staff-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--sp-2); }
+.staff-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 72px;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  font-size: var(--fs-m);
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--card);
+  border-left: 8px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+.staff-done {
+  appearance: none;
+  flex: 0 0 auto;
+  min-width: 128px;
+  min-height: 56px;
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform var(--dur-press) var(--ease-standard);
+}
+.staff-done:active:not(:disabled) { transform: scale(.97); }
+.staff-done:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* 届けた：灰色にして いちばん下へ（受け取りのタイルと同じ考え） */
+.staff-row.is-done { order: 1; color: var(--gray-3); background: var(--gray-1); border-left-color: var(--gray-2); box-shadow: none; }
+.staff-row.is-done .staff-done { color: #6b6762; background: #fff; border: 2px solid var(--gray-2); cursor: default; }
+@media (max-width: 599px) {
+  .staff-row { flex-direction: column; align-items: stretch; }
+  .staff-done { width: 100%; }
+}
+
+/* ===== スマホでも「受け取り」「カレンダー」が見える（カード197） =====
+   はば 599px までは、タブが横にはみ出して「受け取り」「カレンダー」が画面の外にかくれていた。
+   4つのタブを 2行×2列 にならべて、全部が いつも見えるようにする（横にすべらせない） */
+@media (max-width: 599px) {
+  .shop-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+  }
+  .shop-tab {
+    min-height: 52px;
+    padding: 0 8px;
+    border-radius: var(--radius);
+    white-space: nowrap;
+  }
+}
+
+/* ===== スマホで 日付の行が はみ出さない（カード226・Mac 添削①） =====
+   390px では「◀ 前の日」「日付」「次の日 ▶」が1行に入らず、画面が横に 438px になっていた。
+   599px までは 日付を上の行（はば いっぱい）、2つのボタンを下の行に ならべる。
+   ※ shop-date-nav は 弁当屋さん.js が style="display:inline-flex" を付けるので、ここは !important で上書きする */
+@media (max-width: 599px) {
+  .shop-date-nav { display: flex !important; flex-wrap: wrap; width: 100%; gap: 6px !important; }
+  .shop-date-nav > .shop-date:not(.shop-date-step) { order: -1; flex: 1 1 100%; text-align: center; }
+  .shop-date-nav > .shop-date-step { flex: 1 1 0; min-height: 48px; justify-content: center; }
+}
+
+/* 動きを減らす設定（デザインの方針：CSS の終わりに かならず入れる） */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ===== 飾りをへらす（カード234）：わく → 影。見出しの帯の線をとる ===== */
+.sales-box {
+  border: 0;
+  box-shadow: var(--shadow-1);
+}
+.sales-staff { border: 0; background: var(--gray-1); }
+.shop-tabs { border-bottom: 0; }
+.shop-date[role="button"] { border-color: transparent; background: var(--card); box-shadow: var(--shadow-1); }
+.pickup-search { border-color: transparent; box-shadow: var(--shadow-1); }
+.pickup-search:focus { border-color: var(--accent); }
+.shop-title,
+.shop-table thead th,
+.shop-card-sizes dt,
+.pickup-search-label,
+.sales-title,
+.staff-delivery h3 { color: var(--text); }
+.shop-tab:not([aria-selected="true"]) { color: var(--text); }
+/* 「ぜんぶで〇個」の帯：オレンジの面 → 白いカード。いちばん大事な「ぜんぶの数」だけ オレンジの字 */
+.shop-sum { color: var(--text); background: var(--card); box-shadow: var(--shadow-1); }
+.shop-sum-total strong { color: var(--accent-dark); }
+
+/* ===== iPad の Teams（左の列と上の帯の分 せまい）でも くずれない（カード271・11/23 18時 先生） =====
+   はば 600・700・820・1024・1180px で 横に はみ出さない・タブが 切れない・字とボタンは 小さすぎず 大きすぎず */
+/* タブ：入らなければ 2行に 折り返す（横に はみ出さない）。丸い 札の形・高さ 48px */
+.shop-tabs { flex-wrap: wrap; row-gap: 6px; }
+.shop-tab { flex: 0 1 auto; min-height: 48px; padding: 0 16px; font-size: var(--fs-s); white-space: nowrap; border-radius: var(--radius-pill); }
+@media (min-width: 1024px) { .shop-tab { padding: 0 20px; font-size: var(--fs-m); } }
+/* 表：はばより 広いときは 表の中だけ 横に動く（画面ぜんたいは 横に動かない） */
+.shop-panel { overflow-x: auto; }
+/* 上：パンくずは 出さない（画面の切りかえは 上の ボタンの列） */
+body.shop .breadcrumb { display: none; }
+
+/* 🎤進行 11/23：hidden の付いたものは かならず かくす（1.10 で .item の display:flex が [hidden] に 勝って 見出しで しぼれなくなった） */
+[hidden] { display: none !important; }
+
+/* カード317：読みなおす 間かく（30秒／1分）を 押しやすい 44px に（行の 高さは 負の margin で そのまま） */
+#kakutei-every { min-height: 44px; margin-block: -12px; padding: 0 8px; font: inherit; }
+
+/* ===== カード325：iPad たて（〜1023px）で「表」が 横に はみ出さないように =====
+   品の名前は 2行に 折りかえす・「売り切れにする」は「売り切れ／にする」の 2行で 細く（押す所は 高さ 56px のまま） */
+@media (max-width: 1023px) {
+  .shop-table .col-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  .shop-table .col-btn { padding-left: 4px; }
+  .shop-table .shop-soldout { width: calc(4em + 28px); padding: 4px 10px; line-height: 1.25; white-space: normal; }
+}
+/* iPhone（〜599px）：見出しと 数の字を 一段 小さく・ボタンを もう少し 細く */
+@media (max-width: 599px) {
+  .shop-table th, .shop-table td { padding: 6px 4px; }
+  .shop-table thead th { font-size: var(--fs-xs); }
+  .shop-table .col-num { font-size: var(--fs-m); }
+  .shop-table .col-name { font-size: var(--fs-m); }
+  .shop-table .shop-soldout { width: calc(4em + 18px); padding: 4px 6px; font-size: var(--fs-xs); }
+}
+
+/* カード343：受け取りの 品の 前の 記号（食札と 同じ「CC」など）。太く 大きく・わくで 食札の 記号と 同じに 見える */
+.pickup-code {
+  display: inline-block;
+  margin-right: .3em;
+  padding: 0 .3em;
+  font-size: 1.15em;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: .02em;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+}
+.pickup-item { display: inline-block; white-space: nowrap; }

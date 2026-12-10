@@ -1,0 +1,323 @@
+/* 食札（カード125）
+   札1枚の中で、控えの番号を いちばん大きく。白黒の印刷でも分かる形（色に頼らない・黒ぬりとわくで区別）。
+   面の大きさは mm の変数（--label-w など）で決まり、札の中の文字は 札の大きさ（コンテナ）に合わせて段がかわる */
+body.labels {
+  --ink: #000;
+  padding: 0;
+  background: #e9e9ec;
+}
+
+/* ===== 上の操作（印刷には出さない） ===== */
+.label-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+  background: var(--card);
+  box-shadow: var(--shadow-1);
+}
+.label-bar .breadcrumb { padding: 0; }
+.label-title { margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-l); line-height: 1.3; }
+.label-day { font-size: var(--fs-s); font-weight: 400; color: var(--sub); }
+.label-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.label-print {
+  appearance: none;
+  min-height: 48px;
+  padding: 0 var(--sp-4);
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.label-field { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-s); font-weight: 700; }
+.label-field select,
+.label-field input {
+  min-height: 48px;
+  padding: 0 var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-s);
+  background: #fff;
+  border: 2px solid var(--gray-2);
+  border-radius: var(--radius-s);
+}
+.label-field input { width: 5em; text-align: center; }
+.label-seg { display: inline-flex; gap: var(--sp-1); padding: var(--sp-1); background: var(--gray-1); border-radius: var(--radius-s); }
+.label-seg button {
+  appearance: none;
+  min-height: 44px; /* 押しやすい 44px（カード148） */
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--sub);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.label-seg button[aria-checked="true"] { color: var(--text); background: #fff; box-shadow: var(--shadow-1); }
+.label-print:focus-visible, .label-seg button:focus-visible, .label-field select:focus-visible, .label-field input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ===== A4 のページ（画面では 紙のように見せる） ===== */
+.label-pages { padding: var(--sp-4) var(--sp-3) var(--sp-6); overflow-x: auto; }
+.label-pages[hidden] { display: none; }
+.label-page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto var(--sp-4);
+  background: #fff;
+  box-shadow: var(--shadow-2);
+}
+.label-sheet-area {
+  --cols: 3;
+  --rows: 7;
+  --label-w: 70mm;
+  --label-h: 42.3mm;
+  --gap-x: 0mm;
+  --gap-y: 0mm;
+  --margin-top: 0mm;
+  --margin-left: 0mm;
+  position: absolute;
+  top: var(--margin-top);
+  left: var(--margin-left);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--label-w));
+  grid-auto-rows: var(--label-h);
+  column-gap: var(--gap-x);
+  row-gap: var(--gap-y);
+}
+
+/* ===== 札1枚（11/18 先生の形を もとに・11/25 カード310 で 4列の札に） =====
+   上から：人と 何回目（label-head）／控えの番号を いちばん大きく＋トレイの印（label-top）／太い区切り線／記号と量を大きく、金額・日付は小さく（label-bottom）。
+   色に頼らず、黒ぬり・わく・太さで区別する。
+   文字の大きさは 札の高さ（cqh）に合わせる。ふつうの 40面（52.5×29.7mm）で いちばん小さい字が 3.2mm（12px）ほど */
+.label {
+  container-type: size;            /* 中の文字は、札の大きさに合わせる */
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: "BIZ UDPGothic", var(--font);
+  outline: 1px dashed #c8c8c8;     /* 画面で面の区切りを見せる（印刷では消す） */
+  outline-offset: -1px;
+}
+.label:not(:has(.label-head)) { grid-template-rows: minmax(0, 1fr) auto; }
+.label.is-blank { display: block; background: repeating-linear-gradient(135deg, #f4f4f4 0 6px, #fff 6px 12px); }
+.label.is-empty { display: block; }
+
+/* いちばん上：クラス・出席番号（左）と 何回目の分か（右・わく） */
+.label-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5mm;
+  min-width: 0;
+  padding: .8mm 2.5mm 0;
+  font-size: 11cqh;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.label-who { overflow: hidden; text-overflow: clip; }
+.label-round {
+  flex: 0 0 auto;
+  padding: 0 1.2mm;
+  border: .35mm solid var(--ink);
+  border-radius: .8mm;
+}
+
+/* まん中＝渡す用：控えの番号（いちばん大きく）と トレイの印 */
+.label-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5mm;
+  min-height: 0;
+  padding: 0 2.5mm;
+  border-bottom: .8mm solid var(--ink);   /* 太い区切り線 */
+}
+.label-no {
+  font-size: 36cqh;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.label-no::before { content: "No."; margin-right: .5mm; font-size: .3em; letter-spacing: 0; vertical-align: .95em; }
+/* トレイの印：丸の中の数字（①②…）。No.1〜20＝①、21〜40＝②。先生の分は「職」 */
+.label-tray {
+  flex: 0 0 auto;
+  font-size: 24cqh;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 下＝作る用：記号と量（大きく）、その下に 金額・ポイント引き・日付（小さく） */
+.label-bottom {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 1.8mm;
+  min-height: 0;
+  padding: .5mm 2.5mm .6mm;
+}
+.label-code {
+  font-size: 20cqh;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+/* 量：大盛り＝黒ぬり・小盛り＝太いわく・普通＝うすい点線（白黒でも分かる） */
+.label-size {
+  justify-self: start;
+  padding: 0 1.6mm;
+  font-size: 12cqh;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  border: .5mm solid var(--ink);
+  border-radius: 99mm;
+}
+.label-size[data-size="large"] { color: #fff; background: var(--ink); }
+.label-size[data-size="normal"] { font-weight: 400; border: .25mm dashed #777; color: #444; }
+.label-item { min-width: 0; overflow: hidden; font-size: 11cqh; white-space: nowrap; }
+.label-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
+  font-size: 11cqh;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.label-price { font-weight: 700; }
+/* ポイントの 200円引き（カード314）：黒ぬりの小さな札。金額は 引いたあと */
+.label-discount { grid-column: -2; justify-self: end; padding: 0 1mm; font-size: 11cqh; font-weight: 700; line-height: 1.25; white-space: nowrap; color: #fff; background: var(--ink); border-radius: .6mm; }
+.label-date { margin-left: auto; color: #333; }
+
+/* 大きい面（3列・2列など）：まん中の番号を もっと大きく */
+@container (min-height: 38mm) {
+  .label-head { font-size: 9cqh; padding: 1.5mm 3mm 0; }
+  .label-top, .label-bottom { padding-left: 3mm; padding-right: 3mm; }
+  .label-no { font-size: 40cqh; }
+  .label-foot { font-size: 8cqh; }
+}
+
+/* ===== 🔰 はじめての人への 案内（カード319・印刷には出さない） =====
+   まだ 用紙を合わせていない端末：うすい だいだいの帯で 目立たせる／合わせたあと（is-done）：小さい 1行 */
+.label-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-s);
+  font-weight: 700;
+  line-height: 1.5;
+  color: #6b3a00;
+  background: #fff4e5;
+  border-radius: var(--radius-s);
+}
+.label-first.is-done { padding: 0; font-size: var(--fs-xs); font-weight: 400; color: var(--sub); background: none; }
+
+/* ===== 📏 用紙に合わせる（カード310・印刷には出さない） ===== */
+.label-adjust { margin-top: var(--sp-2); }
+.label-adjust > summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-s);
+  font-weight: 700;
+  background: var(--gray-1);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.label-adjust > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.label-adjust-size { font-size: var(--fs-xs); font-weight: 400; color: var(--sub); }
+.label-adjust-body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) 0 0; }
+.label-adjust-body .label-field input { width: 4.5em; }
+.label-test {
+  appearance: none;
+  min-height: 48px;
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--text);
+  background: #fff;
+  border: 2px solid var(--text);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.label-test:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.label-adjust-hint { flex: 1 1 100%; margin: 0; font-size: var(--fs-xs); color: var(--sub); }
+
+/* ===== 手書き用の一覧：行が太く、✓ の欄が広い ===== */
+.label-list { max-width: 900px; margin: var(--sp-4) auto var(--sp-6); padding: 0 var(--sp-3); }
+.label-list[hidden] { display: none; }
+.label-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  color: var(--ink);
+  font-family: "BIZ UDPGothic", var(--font);
+}
+.label-table th, .label-table td { padding: var(--sp-2) var(--sp-3); border: 2px solid var(--ink); text-align: left; }
+.label-table th { font-size: var(--fs-s); background: #eee; white-space: nowrap; }
+.label-table td { height: 56px; font-size: var(--fs-m); }
+.lt-no { width: 4.5em; font-size: var(--fs-xl) !important; font-weight: 700; text-align: center !important; font-variant-numeric: tabular-nums; }
+.lt-code { width: 3.5em; font-weight: 700; }
+.lt-price { width: 5.5em; text-align: right !important; font-variant-numeric: tabular-nums; }
+.lt-check { width: 5em; }                       /* ✓ を書く広い欄 */
+.lt-size .label-size { font-size: var(--fs-s); padding: 0 var(--sp-2); }
+.label-table tbody tr:nth-child(even) td { background: #fafafa; }
+
+/* 下に余白：右下の 📣 報告が 表の いちばん下の行に かぶらないように（カード310） */
+.label-prep, .label-list { padding-bottom: 88px; }
+
+/* ===== 印刷 ===== */
+@page { size: A4; margin: 0; }
+@media print {
+  body.labels { padding: 0; background: #fff; }
+  .label-bar { display: none; }
+  .label-pages { padding: 0; overflow: visible; }
+  .label-page { margin: 0; box-shadow: none; break-after: page; }
+  .label { outline: none; }
+  .label.is-blank { background: none; }
+  .label-list { margin: 10mm; padding: 0; }
+  .label-prep { padding-bottom: 0; }
+  /* 🧪 試しの1枚（カード310）：1ページ目だけ・面の わく線を ぜんぶ出す（ふつうの紙に印刷して シールの用紙と 重ねる） */
+  .label-pages.is-test .label-page:not(:first-child) { display: none; }
+  .label-pages.is-test .label-page { break-after: auto; }
+  .label-pages.is-test .label { outline: .2mm solid #000; outline-offset: -.1mm; }
+  .label-adjust { display: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* 動きを減らす設定（デザインの方針：CSS の終わりに かならず入れる） */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* 🎤進行 11/23：hidden の付いたものは かならず かくす（1.10 で .item の display:flex が [hidden] に 勝って 見出しで しぼれなくなった） */
+[hidden] { display: none !important; }
+
+/* ===== 📠 FAX 用（カード334）：見本（iframe）。中の 見た目は 食札FAX.js（白黒・黒ぬり なし・切り取り線） ===== */
+.label-fax { max-width: 900px; margin: var(--sp-4) auto var(--sp-6); padding: 0 var(--sp-3); }
+.label-fax-hint { margin: 0 0 var(--sp-2); font-size: var(--fs-s); font-weight: 700; }
+.label-fax-frame { display: block; width: 100%; height: min(80vh, 1100px); background: #fff; border: 1px solid var(--line); border-radius: var(--radius-s); box-shadow: var(--shadow-1); }

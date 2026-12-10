@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弁当屋さんの画面</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="弁当屋さん.css">
+<script src="スイッチ.js"></script><!-- 比べるスイッチ（先生の分を売り上げに入れるか・カード151） -->
+<script src="色.js"></script><!-- 注文の画面で選んだ色（カード248：オレンジ・緑・赤系）を この画面にも -->
+</head>
+<!-- 弁当屋さんの画面（カード59・73）。上のタブで「📋 表（案A）」と「🔢 大きな札（案B）」を切りかえる。
+     11/18 放課後「B の方が見やすい。でもどっちも見れるといい」→ はじめは 大きな札 を選んでおく -->
+<body class="shop">
+  <nav class="breadcrumb" id="breadcrumb" aria-label="パンくずリスト">
+    <ol>
+      <li><span id="crumb-home">ホーム</span></li>
+      <li><span id="crumb-current" aria-current="page">弁当屋さん</span></li>
+    </ol>
+  </nav>
+  <!-- 🧭 試す流れの帯（カード171・試作だけ。出さないときは style.css の --trial-steps を none に）。トップの手順と同じ言葉 -->
+  <!-- 注文が0件のときの案内（カード176・試作だけ）。出す・かくすは style.css が :has() で決める（JS なし）。171番の帯と同じ形・同じ切り方（--trial-steps） -->
+
+  <!-- いちばん上：日付（shop-date）と「今日の注文を止める」（shop-stop）。
+       止めている間は shop-stop に is-stopped を付け、文字を「注文を再開する」に。下の帯 shop-stopped の hidden を外す（動きは ⚙️プログラム・カード60・63） -->
+  <header class="shop-top">
+    <div class="shop-heading">
+      <span class="shop-badge">🍳 弁当屋さんの画面</span>
+      <h1 class="shop-title">今日 作る数</h1>
+    </div>
+    <p class="shop-date" id="shop-date">11月18日（水）</p>
+    <button class="shop-stop" id="shop-stop" type="button">⏸ 今日の注文を止める</button>
+    <a class="shop-labels" id="shop-labels" role="button" tabindex="0">🏷 食札</a><!-- 食札を印刷する画面（カード124）。選んでいる日を ?date= で渡す -->
+  </header>
+  <p class="shop-stopped" id="shop-stopped" role="status" hidden>⏸ いま、注文を止めています（注文画面では「注文できません」と出ます）</p>
+
+  <main class="shop-main">
+    <!-- 💴 売り上げ（カード83）。受け取り済の分のお金の合計。その日（sales-day）と、その月（sales-month）。数は架空の見本（数えるのは ⚙️プログラム） -->
+    <section class="sales" id="sales" aria-labelledby="sales-title">
+      <h2 class="sales-title" id="sales-title">💴 売り上げ <small>（受け取り済の分）</small></h2>
+      <div class="sales-boxes">
+        <p class="sales-box"><span class="sales-label">今日</span><strong class="sales-num" id="sales-day">1,140</strong><span class="sales-unit">円</span></p>
+        <p class="sales-box"><span class="sales-label">今月（11月）</span><strong class="sales-num" id="sales-month">86,350</strong><span class="sales-unit">円</span></p>
+      </div>
+    </section>
+
+    <!-- 見方のタブ（カード73）。選んでいる方に aria-selected="true"、選んでいない方の中身（panel-〇〇）に hidden（切りかえる動きは ⚙️プログラム）
+         ・📋 表（view-table → panel-table）・🔢 大きな札（view-cards → panel-cards）
+         数は ⚙️プログラム が注文から数える（カード60）。同じ数が 2つのパネルにあるので、id ではなく 次の印で入れる：
+         ・合計：data-total="all"（ぜんぶ）・"small"（小盛り）・"normal"（普通）・"large"（大盛り）
+         ・売り切れのボタン：data-soldout="〇〇"（表は soldout-〇〇、札は soldout-card-〇〇）。売り切れの品は 行 shop-row-〇〇 と 札 shop-card-〇〇 に is-soldout
+         見本では かつ丼 を売り切れにしている -->
+    <div class="shop-tabs" role="tablist" aria-label="見方">
+      <button class="shop-tab" id="view-table" type="button" role="tab" aria-selected="false" aria-controls="panel-table">📋 表（案A）</button>
+      <button class="shop-tab" id="view-cards" type="button" role="tab" aria-selected="true" aria-controls="panel-cards">🔢 大きな札（案B）</button>
+      <button class="shop-tab" id="view-pickup" type="button" role="tab" aria-selected="false" aria-controls="panel-pickup">🧾 受け取り</button>
+      <button class="shop-tab" id="view-calendar" type="button" role="tab" aria-selected="false" aria-controls="panel-calendar">📅 カレンダー</button>
+      <button class="shop-tab" id="view-limits" type="button" role="tab" aria-selected="false" aria-controls="panel-limits">📦 作れる数</button><!-- カード237 -->
+    </div>
+
+    <section class="shop-panel" id="panel-table" role="tabpanel" aria-labelledby="view-table" hidden>
+      <p class="shop-sum">
+        <span class="shop-sum-total">ぜんぶで<strong data-total="all">79</strong>個</span>
+        <span class="shop-sum-part">小盛り<strong data-total="small">7</strong></span>
+        <span class="shop-sum-part">普通<strong data-total="normal">56</strong></span>
+        <span class="shop-sum-part">大盛り<strong data-total="large">16</strong></span>
+      </p>
+      <div class="shop-table-wrap">
+        <table class="shop-table" id="shop-table">
+          <thead>
+            <tr><th scope="col">品</th><th scope="col">小盛り</th><th scope="col">普通</th><th scope="col">大盛り</th><th scope="col">合計</th><th scope="col">売り切れ</th></tr>
+          </thead>
+          <tbody id="shop-table-body">
+            <tr id="shop-row-mix" data-item="mix">
+              <th scope="row" class="col-name">ミックス弁当<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num">2</td>
+              <td class="col-num">8</td>
+              <td class="col-num">3</td>
+              <td class="col-num col-total">13</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-mix" type="button" data-soldout="mix">売り切れにする</button></td>
+            </tr>
+            <tr id="shop-row-karaage" data-item="karaage">
+              <th scope="row" class="col-name">からあげ弁当<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num">1</td>
+              <td class="col-num">10</td>
+              <td class="col-num">5</td>
+              <td class="col-num col-total">16</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-karaage" type="button" data-soldout="karaage">売り切れにする</button></td>
+            </tr>
+            <tr id="shop-row-oyakodon" data-item="oyakodon">
+              <th scope="row" class="col-name">親子丼<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num is-zero">0</td>
+              <td class="col-num">4</td>
+              <td class="col-num">1</td>
+              <td class="col-num col-total">5</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-oyakodon" type="button" data-soldout="oyakodon">売り切れにする</button></td>
+            </tr>
+            <tr id="shop-row-katsudon" data-item="katsudon" class="is-soldout">
+              <th scope="row" class="col-name">かつ丼<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num is-zero">0</td>
+              <td class="col-num">6</td>
+              <td class="col-num">2</td>
+              <td class="col-num col-total">8</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-katsudon" type="button" data-soldout="katsudon">再開する</button></td>
+            </tr>
+            <tr id="shop-row-katsucurry" data-item="katsucurry">
+              <th scope="row" class="col-name">カツカレー<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num">1</td>
+              <td class="col-num">7</td>
+              <td class="col-num">4</td>
+              <td class="col-num col-total">12</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-katsucurry" type="button" data-soldout="katsucurry">売り切れにする</button></td>
+            </tr>
+            <tr id="shop-row-yasaicurry" data-item="yasaicurry">
+              <th scope="row" class="col-name">野菜カレー<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num">2</td>
+              <td class="col-num">3</td>
+              <td class="col-num is-zero">0</td>
+              <td class="col-num col-total">5</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-yasaicurry" type="button" data-soldout="yasaicurry">売り切れにする</button></td>
+            </tr>
+            <tr id="shop-row-udon" data-item="udon">
+              <th scope="row" class="col-name">うどん<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num is-zero">0</td>
+              <td class="col-num">3</td>
+              <td class="col-num">1</td>
+              <td class="col-num col-total">4</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-udon" type="button" data-soldout="udon">売り切れにする</button></td>
+            </tr>
+            <tr id="shop-row-soba" data-item="soba">
+              <th scope="row" class="col-name">そば<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num">1</td>
+              <td class="col-num">2</td>
+              <td class="col-num is-zero">0</td>
+              <td class="col-num col-total">3</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-soba" type="button" data-soldout="soba">売り切れにする</button></td>
+            </tr>
+            <tr id="shop-row-karaageonly" data-item="karaageonly">
+              <th scope="row" class="col-name">からあげだけ<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num is-zero">—</td>
+              <td class="col-num">4</td>
+              <td class="col-num is-zero">—</td>
+              <td class="col-num col-total">4</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-karaageonly" type="button" data-soldout="karaageonly">売り切れにする</button></td>
+            </tr>
+            <tr id="shop-row-onigiri" data-item="onigiri">
+              <th scope="row" class="col-name">おにぎり<span class="soldout-tag">売り切れ</span></th>
+              <td class="col-num is-zero">—</td>
+              <td class="col-num">9</td>
+              <td class="col-num is-zero">—</td>
+              <td class="col-num col-total">9</td>
+              <td class="col-btn"><button class="shop-soldout" id="soldout-onigiri" type="button" data-soldout="onigiri">売り切れにする</button></td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" class="col-name">合計</th>
+              <td class="col-num" data-total="small">7</td>
+              <td class="col-num" data-total="normal">56</td>
+              <td class="col-num" data-total="large">16</td>
+              <td class="col-num col-total" data-total="all">79</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="shop-panel" id="panel-cards" role="tabpanel" aria-labelledby="view-cards">
+      <p class="shop-sum">
+        <span class="shop-sum-total">ぜんぶで<strong data-total="all">79</strong>個</span>
+        <span class="shop-sum-part">小盛り<strong data-total="small">7</strong></span>
+        <span class="shop-sum-part">普通<strong data-total="normal">56</strong></span>
+        <span class="shop-sum-part">大盛り<strong data-total="large">16</strong></span>
+      </p>
+      <ul class="shop-cards" id="shop-cards">
+        <li class="shop-card" id="shop-card-mix" data-item="mix">
+          <h2 class="shop-card-name">ミックス弁当<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>13</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div><dt>小盛り</dt><dd>2</dd></div>
+            <div><dt>普通</dt><dd>8</dd></div>
+            <div><dt>大盛り</dt><dd>3</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-mix" type="button" data-soldout="mix">売り切れにする</button>
+        </li>
+        <li class="shop-card" id="shop-card-karaage" data-item="karaage">
+          <h2 class="shop-card-name">からあげ弁当<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>16</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div><dt>小盛り</dt><dd>1</dd></div>
+            <div><dt>普通</dt><dd>10</dd></div>
+            <div><dt>大盛り</dt><dd>5</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-karaage" type="button" data-soldout="karaage">売り切れにする</button>
+        </li>
+        <li class="shop-card" id="shop-card-oyakodon" data-item="oyakodon">
+          <h2 class="shop-card-name">親子丼<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>5</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div class="is-zero"><dt>小盛り</dt><dd>0</dd></div>
+            <div><dt>普通</dt><dd>4</dd></div>
+            <div><dt>大盛り</dt><dd>1</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-oyakodon" type="button" data-soldout="oyakodon">売り切れにする</button>
+        </li>
+        <li class="shop-card is-soldout" id="shop-card-katsudon" data-item="katsudon">
+          <h2 class="shop-card-name">かつ丼<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>8</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div class="is-zero"><dt>小盛り</dt><dd>0</dd></div>
+            <div><dt>普通</dt><dd>6</dd></div>
+            <div><dt>大盛り</dt><dd>2</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-katsudon" type="button" data-soldout="katsudon">再開する</button>
+        </li>
+        <li class="shop-card" id="shop-card-katsucurry" data-item="katsucurry">
+          <h2 class="shop-card-name">カツカレー<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>12</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div><dt>小盛り</dt><dd>1</dd></div>
+            <div><dt>普通</dt><dd>7</dd></div>
+            <div><dt>大盛り</dt><dd>4</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-katsucurry" type="button" data-soldout="katsucurry">売り切れにする</button>
+        </li>
+        <li class="shop-card" id="shop-card-yasaicurry" data-item="yasaicurry">
+          <h2 class="shop-card-name">野菜カレー<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>5</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div><dt>小盛り</dt><dd>2</dd></div>
+            <div><dt>普通</dt><dd>3</dd></div>
+            <div class="is-zero"><dt>大盛り</dt><dd>0</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-yasaicurry" type="button" data-soldout="yasaicurry">売り切れにする</button>
+        </li>
+        <li class="shop-card" id="shop-card-udon" data-item="udon">
+          <h2 class="shop-card-name">うどん<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>4</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div class="is-zero"><dt>小盛り</dt><dd>0</dd></div>
+            <div><dt>普通</dt><dd>3</dd></div>
+            <div><dt>大盛り</dt><dd>1</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-udon" type="button" data-soldout="udon">売り切れにする</button>
+        </li>
+        <li class="shop-card" id="shop-card-soba" data-item="soba">
+          <h2 class="shop-card-name">そば<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>3</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div><dt>小盛り</dt><dd>1</dd></div>
+            <div><dt>普通</dt><dd>2</dd></div>
+            <div class="is-zero"><dt>大盛り</dt><dd>0</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-soba" type="button" data-soldout="soba">売り切れにする</button>
+        </li>
+        <li class="shop-card" id="shop-card-karaageonly" data-item="karaageonly">
+          <h2 class="shop-card-name">からあげだけ<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>4</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div class="is-zero"><dt>小盛り</dt><dd>—</dd></div>
+            <div><dt>普通</dt><dd>4</dd></div>
+            <div class="is-zero"><dt>大盛り</dt><dd>—</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-karaageonly" type="button" data-soldout="karaageonly">売り切れにする</button>
+        </li>
+        <li class="shop-card" id="shop-card-onigiri" data-item="onigiri">
+          <h2 class="shop-card-name">おにぎり<span class="soldout-tag">売り切れ</span></h2>
+          <p class="shop-card-total"><strong>9</strong> 個</p>
+          <dl class="shop-card-sizes">
+            <div class="is-zero"><dt>小盛り</dt><dd>—</dd></div>
+            <div><dt>普通</dt><dd>9</dd></div>
+            <div class="is-zero"><dt>大盛り</dt><dd>—</dd></div>
+          </dl>
+          <button class="shop-soldout" id="soldout-card-onigiri" type="button" data-soldout="onigiri">売り切れにする</button>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 🧾 受け取り（カード81）。パン売り場で iPad 横で使う。弁当屋さんが、控えの番号を見て「受け取り済」を押す
+         ・番号で探す欄（pickup-search）に番号を入れると、その行だけ出す（動きは ⚙️プログラム）
+         ・1人分の行は li.pickup-row（pickup-row-〇）＝ 控えの番号（pickup-no）・クラス＋出席番号（pickup-who）・品と量（pickup-items。量は size-label）・金額（pickup-price）・ボタン（pickup-done-〇）
+         ・受け取り済の行は is-done（灰色）・ボタンは aria-pressed="true" で「✓ 受け取り済」（押すともどせる形にするかは ⚙️プログラム と相談）
+         ・中身はすべて架空の見本 -->
+    <section class="shop-panel" id="panel-pickup" role="tabpanel" aria-labelledby="view-pickup" hidden>
+      <div class="pickup-bar">
+        <!-- 📷 QR を読む（カード107 で場所と見た目だけ足した。カメラで読む動きは ⚙️プログラム カード106） -->
+        <button class="pickup-scan" id="pickup-scan" type="button">📷 QR を読む</button>
+        <label class="pickup-search-label" for="pickup-search">🔍 番号で探す</label>
+        <input class="pickup-search" id="pickup-search" type="search" inputmode="numeric" placeholder="例：12" autocomplete="off">
+        <p class="pickup-count" id="pickup-count">受け取り済 <strong>2</strong> ／ 6人</p>
+      </div>
+      <p class="pickup-undo" id="pickup-undo" role="status" hidden></p><!-- カード141：hidden の pickup-v2 の外へ出した（中だと見えなかった）。中身は 受け取り済にしたときに 弁当屋さん.js が入れる（カード137：見本の帯を消した） -->
+      <!-- テンキー（カード141：hidden の pickup-v2 の外へ出した。タイルの上） -->
+      <div class="pickup-pad" id="pickup-pad" role="group" aria-label="番号のテンキー">
+        <p class="pickup-pad-display" id="pickup-pad-display" aria-live="polite"></p>
+        <div class="pickup-pad-keys"><button class="pad-key" type="button" data-key="1">1</button><button class="pad-key" type="button" data-key="2">2</button><button class="pad-key" type="button" data-key="3">3</button><button class="pad-key" type="button" data-key="4">4</button><button class="pad-key" type="button" data-key="5">5</button><button class="pad-key" type="button" data-key="6">6</button><button class="pad-key" type="button" data-key="7">7</button><button class="pad-key" type="button" data-key="8">8</button><button class="pad-key" type="button" data-key="9">9</button><button class="pad-key pad-clear" type="button" data-key="clear">クリア</button><button class="pad-key" type="button" data-key="0">0</button><button class="pad-key pad-back" type="button" data-key="back" aria-label="1文字けす">⌫</button></div>
+      </div>
+      <ul class="pickup-list" id="pickup-list">
+        <li class="pickup-row is-done" id="pickup-row-1" data-no="1">
+          <span class="pickup-no">No.1</span>
+          <span class="pickup-who">1年1組 3番</span>
+          <span class="pickup-items">からあげ弁当<span class="size-label" data-size="large">大盛り</span> ×1</span>
+          <span class="pickup-price">450円</span>
+          <button class="pickup-done" id="pickup-done-1" type="button" data-no="1" aria-pressed="true">✓ 受け取り・支払い済</button>
+        </li>
+        <li class="pickup-row is-done" id="pickup-row-2" data-no="2">
+          <span class="pickup-no">No.2</span>
+          <span class="pickup-who">2年3組 12番</span>
+          <span class="pickup-items">親子丼 ×1、おにぎり ×2</span>
+          <span class="pickup-price">690円</span>
+          <button class="pickup-done" id="pickup-done-2" type="button" data-no="2" aria-pressed="true">✓ 受け取り・支払い済</button>
+        </li>
+        <li class="pickup-row" id="pickup-row-3" data-no="3">
+          <span class="pickup-no">No.3</span>
+          <span class="pickup-who">1年2組 5番</span>
+          <span class="pickup-items">カツカレー ×1</span>
+          <span class="pickup-price">500円</span>
+          <button class="pickup-done" id="pickup-done-3" type="button" data-no="3" aria-pressed="false">受け取り・支払い済にする</button>
+        </li>
+        <li class="pickup-row" id="pickup-row-4" data-no="4">
+          <span class="pickup-no">No.4</span>
+          <span class="pickup-who">3年1組 20番</span>
+          <span class="pickup-items">うどん<span class="size-label" data-size="small">小盛り</span> ×1</span>
+          <span class="pickup-price">350円</span>
+          <button class="pickup-done" id="pickup-done-4" type="button" data-no="4" aria-pressed="false">受け取り・支払い済にする</button>
+        </li>
+        <li class="pickup-row" id="pickup-row-5" data-no="5">
+          <span class="pickup-no">No.5</span>
+          <span class="pickup-who">2年1組 8番</span>
+          <span class="pickup-items">ミックス弁当 ×1</span>
+          <span class="pickup-price">500円</span>
+          <button class="pickup-done" id="pickup-done-5" type="button" data-no="5" aria-pressed="false">受け取り・支払い済にする</button>
+        </li>
+        <li class="pickup-row" id="pickup-row-6" data-no="6">
+          <span class="pickup-no">No.6</span>
+          <span class="pickup-who">1年4組 31番</span>
+          <span class="pickup-items">からあげ弁当 ×2</span>
+          <span class="pickup-price">900円</span>
+          <button class="pickup-done" id="pickup-done-6" type="button" data-no="6" aria-pressed="false">受け取り・支払い済にする</button>
+        </li>
+      </ul>
+
+      <!-- 受け取り（新しい形・カード120 の見た目。動きは ⚙️プログラム カード119）。119番で使うときに hidden を外し、上の pickup-list と pickup-search は消してよい
+           ・まだ受け取っていない注文を 番号順に タイル（pickup-tile-〇）。1回押すと受け取り済 → is-done（灰色・いちばん後ろへ）
+           ・テンキー（pickup-pad）で番号を押すと、その番号のタイルに is-found（光る）。入れている番号は pickup-pad-display
+           ・押した直後の「元にもどす」は pickup-undo（5秒だけ hidden を外す）
+           ・電波が切れていて送れていない数は pickup-pending（0 なら hidden）
+           ・クラス・名前（pickup-tile-who）は小さく。SHOP_SHOW_NAME が false なら出さない -->
+      <div class="pickup-v2" id="pickup-v2" hidden>
+        <p class="pickup-pending" id="pickup-pending" role="status">📶 送る待ち <strong>3</strong>件</p>
+        <ul class="pickup-tiles" id="pickup-tiles">
+          <li><button class="pickup-tile" id="pickup-tile-3" type="button" data-no="3"><span class="pickup-tile-no">3</span><span class="pickup-tile-items">カツカレー ×1</span><span class="pickup-tile-price">500円</span><span class="pickup-tile-who">1年2組 5番</span></button></li>
+          <li><button class="pickup-tile" id="pickup-tile-4" type="button" data-no="4"><span class="pickup-tile-no">4</span><span class="pickup-tile-items">うどん<span class="size-label" data-size="small">小盛り</span> ×1</span><span class="pickup-tile-price">350円</span><span class="pickup-tile-who">3年1組 20番</span></button></li>
+          <li><button class="pickup-tile is-found" id="pickup-tile-5" type="button" data-no="5"><span class="pickup-tile-no">5</span><span class="pickup-tile-items">ミックス弁当 ×1</span><span class="pickup-tile-price">500円</span><span class="pickup-tile-who">2年1組 8番</span></button></li>
+          <li><button class="pickup-tile" id="pickup-tile-6" type="button" data-no="6"><span class="pickup-tile-no">6</span><span class="pickup-tile-items">からあげ弁当<span class="size-label" data-size="large">大盛り</span> ×2</span><span class="pickup-tile-price">900円</span><span class="pickup-tile-who">1年4組 31番</span></button></li>
+          <li><button class="pickup-tile" id="pickup-tile-7" type="button" data-no="7"><span class="pickup-tile-no">7</span><span class="pickup-tile-items">親子丼 ×1、おにぎり ×1</span><span class="pickup-tile-price">570円</span><span class="pickup-tile-who">2年2組 3番</span></button></li>
+          <li><button class="pickup-tile is-done" id="pickup-tile-1" type="button" data-no="1"><span class="pickup-tile-no">1</span><span class="pickup-tile-items">からあげ弁当 ×1</span><span class="pickup-tile-price">450円</span><span class="pickup-tile-who">1年1組 3番</span></button></li>
+          <li><button class="pickup-tile is-done" id="pickup-tile-2" type="button" data-no="2"><span class="pickup-tile-no">2</span><span class="pickup-tile-items">親子丼 ×1、おにぎり ×2</span><span class="pickup-tile-price">690円</span><span class="pickup-tile-who">2年3組 12番</span></button></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="shop-panel" id="panel-limits" role="tabpanel" aria-labelledby="view-limits" hidden>
+      <!-- 📦 作れる数（カード237・11/23 先生「注文数の上限などは 弁当屋さんに必要な機能」）。中は 作れる数.js が作る。上で選んだ日の分 -->
+      <h2 class="limits-title" id="limits-title">📦 作れる数</h2>
+      <p class="limit-hint">「いつもの数」は 毎日の数（空なら 上限なし）。「この日だけ」は 上で選んだ日だけ 変える数（空なら いつもの数）。その数で 売り切れになります</p>
+      <div class="make-limits" id="make-limits"></div>
+    </section>
+
+    <section class="shop-panel" id="panel-calendar" role="tabpanel" aria-labelledby="view-calendar" hidden>
+      <!-- 📅 カレンダー（カード89）。1か月のカレンダーで日を選ぶと、その日の集計に切りかわる（動きは ⚙️プログラム）
+           ・月の名前 cal-month・前後の月 cal-prev／cal-next
+           ・日のマス cal-day-YYYY-MM-DD（その日の個数 cal-count と金額 cal-yen を小さく）。選んでいる日は is-selected＋aria-pressed="true"・今日は is-today・土日 is-sat／is-sun・行事 is-event・まだ来ていない日 is-future
+           ・下の「売り上げの折れ線グラフ」は sales-chart の中に svg を入れる（横＝日、たて＝円）。いまの svg は見本の数
+           中身はすべて架空の見本（11月） -->
+      <div class="cal">
+        <div class="cal-head">
+          <button class="cal-step" id="cal-prev" type="button" aria-label="前の月">◀</button>
+          <h2 class="cal-month" id="cal-month">2026年 11月</h2>
+          <button class="cal-step" id="cal-next" type="button" aria-label="次の月">▶</button>
+        </div>
+        <div class="cal-week" aria-hidden="true"><span class="is-sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="is-sat">土</span></div>
+        <div class="cal-grid" id="cal-grid">
+          <button class="cal-day is-sun" id="cal-day-2026-11-01" type="button" aria-pressed="false"><span class="cal-date">1</span></button>
+          <button class="cal-day" id="cal-day-2026-11-02" type="button" aria-pressed="false"><span class="cal-date">2</span><span class="cal-count">9個</span><span class="cal-yen">4,230円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-03" type="button" aria-pressed="false"><span class="cal-date">3</span><span class="cal-count">12個</span><span class="cal-yen">5,640円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-04" type="button" aria-pressed="false"><span class="cal-date">4</span><span class="cal-count">10個</span><span class="cal-yen">4,700円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-05" type="button" aria-pressed="false"><span class="cal-date">5</span><span class="cal-count">14個</span><span class="cal-yen">6,580円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-06" type="button" aria-pressed="false"><span class="cal-date">6</span><span class="cal-count">8個</span><span class="cal-yen">3,760円</span></button>
+          <button class="cal-day is-sat" id="cal-day-2026-11-07" type="button" aria-pressed="false"><span class="cal-date">7</span></button>
+          <button class="cal-day is-sun" id="cal-day-2026-11-08" type="button" aria-pressed="false"><span class="cal-date">8</span></button>
+          <button class="cal-day" id="cal-day-2026-11-09" type="button" aria-pressed="false"><span class="cal-date">9</span><span class="cal-count">11個</span><span class="cal-yen">5,170円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-10" type="button" aria-pressed="false"><span class="cal-date">10</span><span class="cal-count">13個</span><span class="cal-yen">6,110円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-11" type="button" aria-pressed="false"><span class="cal-date">11</span><span class="cal-count">9個</span><span class="cal-yen">4,230円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-12" type="button" aria-pressed="false"><span class="cal-date">12</span><span class="cal-count">15個</span><span class="cal-yen">7,050円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-13" type="button" aria-pressed="false"><span class="cal-date">13</span><span class="cal-count">12個</span><span class="cal-yen">5,640円</span></button>
+          <button class="cal-day is-sat" id="cal-day-2026-11-14" type="button" aria-pressed="false"><span class="cal-date">14</span></button>
+          <button class="cal-day is-sun" id="cal-day-2026-11-15" type="button" aria-pressed="false"><span class="cal-date">15</span></button>
+          <button class="cal-day" id="cal-day-2026-11-16" type="button" aria-pressed="false"><span class="cal-date">16</span><span class="cal-count">10個</span><span class="cal-yen">4,700円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-17" type="button" aria-pressed="false"><span class="cal-date">17</span><span class="cal-count">13個</span><span class="cal-yen">6,110円</span></button>
+          <button class="cal-day is-selected is-today" id="cal-day-2026-11-18" type="button" aria-pressed="true"><span class="cal-date">18</span><span class="cal-count">11個</span><span class="cal-yen">5,170円</span></button>
+          <button class="cal-day is-event is-future" id="cal-day-2026-11-19" type="button" aria-pressed="false"><span class="cal-date">19</span><span class="cal-note">行事</span></button>
+          <button class="cal-day is-event is-future" id="cal-day-2026-11-20" type="button" aria-pressed="false"><span class="cal-date">20</span><span class="cal-note">行事</span></button>
+          <button class="cal-day is-sat is-future" id="cal-day-2026-11-21" type="button" aria-pressed="false"><span class="cal-date">21</span></button>
+          <button class="cal-day is-sun is-future" id="cal-day-2026-11-22" type="button" aria-pressed="false"><span class="cal-date">22</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-23" type="button" aria-pressed="false"><span class="cal-date">23</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-24" type="button" aria-pressed="false"><span class="cal-date">24</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-25" type="button" aria-pressed="false"><span class="cal-date">25</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-26" type="button" aria-pressed="false"><span class="cal-date">26</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-27" type="button" aria-pressed="false"><span class="cal-date">27</span></button>
+          <button class="cal-day is-sat is-future" id="cal-day-2026-11-28" type="button" aria-pressed="false"><span class="cal-date">28</span></button>
+          <button class="cal-day is-sun is-future" id="cal-day-2026-11-29" type="button" aria-pressed="false"><span class="cal-date">29</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-30" type="button" aria-pressed="false"><span class="cal-date">30</span></button>
+        </div>
+      </div>
+
+      <section class="chart" aria-labelledby="sales-chart-title">
+        <h2 class="chart-title" id="sales-chart-title">📈 売り上げの折れ線グラフ（11月）</h2>
+        <div class="sales-chart" id="sales-chart">
+          <svg viewBox="0 0 1000 270" role="img" aria-label="11月の日ごとの売り上げ（見本）。いちばん多いのは12日の7,050円">
+            <g class="chart-grid">
+              <line x1="80" y1="40" x2="960" y2="40"/><line x1="80" y1="112" x2="960" y2="112"/><line x1="80" y1="184" x2="960" y2="184"/><line x1="80" y1="220" x2="960" y2="220"/>
+            </g>
+            <g class="chart-axis">
+              <text x="70" y="45" text-anchor="end">8,000円</text>
+              <text x="70" y="117" text-anchor="end">6,000円</text>
+              <text x="70" y="189" text-anchor="end">4,000円</text>
+            </g>
+            <polyline class="chart-line" points="80,176 153,125 226,159 300,92 373,193 446,142 520,109 593,176 666,75 740,125 813,159 886,109 960,142"/>
+            <g class="chart-dots">
+          <circle cx="80" cy="176" r="6"/>
+          <circle cx="153" cy="125" r="6"/>
+          <circle cx="226" cy="159" r="6"/>
+          <circle cx="300" cy="92" r="6"/>
+          <circle cx="373" cy="193" r="6"/>
+          <circle cx="446" cy="142" r="6"/>
+          <circle cx="520" cy="109" r="6"/>
+          <circle cx="593" cy="176" r="6"/>
+          <circle cx="666" cy="75" r="6"/>
+          <circle cx="740" cy="125" r="6"/>
+          <circle cx="813" cy="159" r="6"/>
+          <circle cx="886" cy="109" r="6"/>
+          <circle cx="960" cy="142" r="6"/>
+            </g>
+            <g class="chart-axis">
+          <text x="80" y="252" text-anchor="middle">2</text>
+          <text x="153" y="252" text-anchor="middle">3</text>
+          <text x="226" y="252" text-anchor="middle">4</text>
+          <text x="300" y="252" text-anchor="middle">5</text>
+          <text x="373" y="252" text-anchor="middle">6</text>
+          <text x="446" y="252" text-anchor="middle">9</text>
+          <text x="520" y="252" text-anchor="middle">10</text>
+          <text x="593" y="252" text-anchor="middle">11</text>
+          <text x="666" y="252" text-anchor="middle">12</text>
+          <text x="740" y="252" text-anchor="middle">13</text>
+          <text x="813" y="252" text-anchor="middle">16</text>
+          <text x="886" y="252" text-anchor="middle">17</text>
+          <text x="960" y="252" text-anchor="middle">18</text>
+            </g>
+          </svg>
+        </div>
+        <p class="chart-note">横＝日（11月）、たて＝その日の売り上げ（円）。数は架空の見本です</p>
+      </section>
+    </section>
+
+    <p class="shop-note">※試作です。品・数はすべて架空の見本です。「—」は量を選べない品です。</p>
+  </main>
+
+  <script src="データ/メニュー.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="カレンダー.js" defer></script>
+  <script src="作れる数.js" defer></script><!-- 📦 作れる数（カード237） -->
+  <script src="弁当屋さん.js" defer></script>
+  <script src="確定.js" defer></script><!-- 今日の注文の 確定の帯（カード275） -->
+  <script src="データ/更新のきろく.js" defer></script><!-- 版と 更新のきろく（いちばん下の「v1.1」・カード215） -->
+  <script src="報告.js" defer></script><!-- 📣 報告（カード291・いちばん最後に 読む） -->
+</body>
+</html>

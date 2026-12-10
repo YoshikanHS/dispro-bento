@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>食札を印刷する</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="食札.css">
+</head>
+<!-- 食札（カード125 の見た目・動きは ⚙️プログラム カード124）。中身はすべて架空の見本
+     ・上の操作（label-bar）は印刷には出ない。🖨 印刷する（label-print）・シールの種類（label-sheet）・何枚目から（label-start）・並べ方（label-order）・見せ方（label-view：シール／手書き用の一覧）
+     ・シールの面の大きさは、sheet（label-sheet-area）の style に mm で入れる：--cols・--rows・--label-w・--label-h・--gap-x・--gap-y・--margin-top・--margin-left
+       （LABEL_SHEETS の1行をそのまま入れる。下の見本は「A4 21面」の仮の数。型番が分かったら合わせる）
+     ・使いかけのシートで、何枚目から印刷するか：その前の面は div.label.is-blank（空き）を入れる
+     ・札1枚（11/18 先生が決めた形・上下2段。料理の名前は入れない）：div.label ＞
+         上＝渡す用 div.label-top：控えの番号 label-no（いちばん大きく）・トレイの印 label-tray（丸の中の数字。No.1〜20＝①、21〜40＝②…）
+         下＝作る用 div.label-bottom：記号 label-code（大きく）・量 label-size（data-size="large" 黒ぬり「大盛り」／"small" わく「小盛り」／"normal" うすく「普通」）・金額 label-price と日付 label-date（小さく）
+         上と下の間は 太い区切り線
+     ・11/25 カード310（事務室の先生「横1行4枚・市販の A4 タックシール・クラスと出席番号も」）：ふつうは A4 40面（4列×10行）。札の いちばん上に
+         人 label-who（クラス・出席番号。先生は「先生」と名前の頭）と 何回目の分か label-round（306）。下のはしに 品の名前 label-item・金額 label-price・ポイント引き label-discount（314）・日付 label-date
+       （下の見本は 前の形のまま。食札.js が 作りなおす） -->
+<body class="labels">
+  <div class="label-bar" id="label-bar">
+    <nav class="breadcrumb" aria-label="パンくずリスト"><ol><li><span id="crumb-home">ホーム</span></li><li><span>弁当屋さん</span></li><li><span aria-current="page">食札</span></li></ol></nav>
+  <!-- 注文が0件のときの案内（カード176・試作だけ）。出す・かくすは style.css が :has() で決める（JS なし）。171番の帯と同じ形・同じ切り方（--trial-steps） -->
+    <h1 class="label-title">🏷 食札　<span class="label-day" id="label-day">11月18日（水）・12枚</span></h1>
+    <div class="label-controls">
+      <button class="label-print" id="label-print" type="button">🖨 印刷する</button>
+      <label class="label-field">シールの種類
+        <select id="label-sheet">
+          <option value="40" selected>A4 40面（4列×10行）</option>
+          <option value="44">A4 44面（4列×11行）</option>
+          <option value="custom">自分で合わせる</option>
+        </select>
+      </label>
+      <label class="label-field">何枚目から <input id="label-start" type="number" inputmode="numeric" min="1" value="3"></label>
+      <div class="label-seg" id="label-order" role="radiogroup" aria-label="並べ方">
+        <button type="button" role="radio" data-value="no" aria-checked="true">番号順</button>
+        <button type="button" role="radio" data-value="item" aria-checked="false">品ごと</button>
+      </div>
+      <div class="label-seg" id="label-view" role="radiogroup" aria-label="見せ方">
+        <button type="button" role="radio" data-value="sheet" aria-checked="true">シール</button>
+        <button type="button" role="radio" data-value="list" aria-checked="false">手書き用の一覧</button>
+        <button type="button" role="radio" data-value="fax" aria-checked="false">📠 FAX 用</button><!-- カード334 -->
+      </div>
+    </div>
+    <!-- 🔰 はじめての人への 案内（カード319）：この端末で まだ 用紙を合わせていない（bento-label-sheet が無い）ときは 目立つ帯。
+         📏 で 数を入れて おぼえたら（is-done）小さい 1行に。すぐ下の 📏 を開くと 🧪 試しの1枚 がある -->
+    <p class="label-first" id="label-first" role="note">
+      <span class="label-first-text" id="label-first-text">🔰 はじめての人は、下の 📏 を開いて 🧪 試しの1枚を ふつうの紙に印刷し、シールと重ねて ずれを見てね（倍率 100%）</span>
+    </p>
+    <!-- 📏 用紙に合わせる（カード310）：市販の A4 タックシールに合わせて 事務室で直す。入れた数は この端末に おぼえる
+         1面の大きさは 入れた数から 計算する：横＝(210 − 左の余白×2 − 横のすきま×(列−1)) ÷ 列／縦＝(297 − 上の余白×2 − 縦のすきま×(行−1)) ÷ 行 -->
+    <details class="label-adjust" id="label-adjust">
+      <summary>📏 用紙に合わせる（ずれを直す）<span class="label-adjust-size" id="label-face-size">1面 52.5×29.7mm</span></summary>
+      <div class="label-adjust-body">
+        <label class="label-field">列 <input id="label-cols" type="number" inputmode="numeric" min="1" max="6" value="4"></label>
+        <label class="label-field">行 <input id="label-rows" type="number" inputmode="numeric" min="1" max="20" value="10"></label>
+        <label class="label-field">上の余白 <input id="label-top" type="number" inputmode="decimal" min="0" max="40" step="0.1" value="0"> mm</label>
+        <label class="label-field">左の余白 <input id="label-left" type="number" inputmode="decimal" min="0" max="40" step="0.1" value="0"> mm</label>
+        <label class="label-field">横のすきま <input id="label-gap-x" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="0"> mm</label>
+        <label class="label-field">縦のすきま <input id="label-gap-y" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="0"> mm</label>
+        <button class="label-test" id="label-test-print" type="button">🧪 試しの1枚を印刷（ふつうの紙・わく線つき）</button>
+        <p class="label-adjust-hint">ふつうの紙に 試しの1枚を印刷して、シールの用紙と 重ねて 光に すかすと、ずれが 分かります。印刷のときは 倍率を「100%（実際のサイズ）」に。</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- シール（A4 1枚＝1ページ） -->
+  <div class="label-pages" id="label-pages">
+    <section class="label-page" aria-label="1枚目">
+      <div class="label-sheet-area" id="label-sheet-area" style="--cols: 3; --rows: 7; --label-w: 70mm; --label-h: 42.3mm; --gap-x: 0mm; --gap-y: 0mm; --margin-top: 0mm; --margin-left: 0mm;">
+        <div class="label is-blank"></div>
+        <div class="label is-blank"></div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">1</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">A</span><span class="label-size" data-size="large">大盛り</span><span class="label-foot"><span class="label-price">500円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">2</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">AA</span><span class="label-size" data-size="normal">普通</span><span class="label-foot"><span class="label-price">500円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">2</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">AA</span><span class="label-size" data-size="normal">普通</span><span class="label-foot"><span class="label-price">500円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">3</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">F</span><span class="label-size" data-size="small">小盛り</span><span class="label-foot"><span class="label-price">500円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">4</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">R</span><span class="label-size" data-size="normal">普通</span><span class="label-foot"><span class="label-price">500円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">5</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">DD</span><span class="label-size" data-size="large">大盛り</span><span class="label-foot"><span class="label-price">500円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">6</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">N</span><span class="label-size" data-size="normal">普通</span><span class="label-foot"><span class="label-price">550円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">7</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">OT</span><span class="label-size" data-size="normal">普通</span><span class="label-foot"><span class="label-price">250円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">8</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">CC</span><span class="label-size" data-size="large">大盛り</span><span class="label-foot"><span class="label-price">600円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">9</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">BB</span><span class="label-size" data-size="normal">普通</span><span class="label-foot"><span class="label-price">400円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">10</span><span class="label-tray" aria-label="トレイ 1">①</span></div>
+          <div class="label-bottom"><span class="label-code">H</span><span class="label-size" data-size="normal">普通</span><span class="label-foot"><span class="label-price">550円</span><span class="label-date">11/18</span></span></div>
+        </div>
+        <div class="label">
+          <div class="label-top"><span class="label-no">21</span><span class="label-tray" aria-label="トレイ 2">②</span></div>
+          <div class="label-bottom"><span class="label-code">SO</span><span class="label-size" data-size="normal">普通</span><span class="label-foot"><span class="label-price">100円</span><span class="label-date">11/18</span></span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ここから下は ⚙️プログラム（カード124）が足した いちばん少しの形。17d9a84 で この画面の終わり（手書き用の一覧など）が切れていたので、0ad8cc7 の一覧の形にそろえて足した。見た目は 🎨デザイン にお願い -->
+  <!-- 仕込みの表（記号×量の数）。シールの印刷には出さない -->
+  <section class="label-prep" id="label-prep" aria-labelledby="label-prep-title">
+    <h2 id="label-prep-title">仕込みの表（記号×量）・ぜんぶで <span id="label-prep-total">0</span> 個</h2>
+    <table class="label-table">
+      <thead><tr><th>記号</th><th>小盛り</th><th>普通</th><th>大盛り</th><th>合計</th></tr></thead>
+      <tbody id="label-prep-body"></tbody>
+    </table>
+  </section>
+
+  <!-- 手書き用の一覧（番号順） -->
+  <section class="label-list" id="label-list" hidden>
+    <table class="label-table">
+      <thead><tr><th>番号</th><th>記号</th><th>品</th><th>量</th><th>金額</th><th>✓</th></tr></thead>
+      <tbody id="label-list-body"></tbody>
+    </table>
+  </section>
+  <!-- 📠 FAX 用（カード334）：ふつうの A4 に 切り取り線つきで 札を 並べる（黒ぬり なし）。中身は 食札FAX.js が 作る。
+       🖨 印刷する では この 見本（label-fax-frame）だけを 印刷する（SharePoint・Teams の ページの まわりは 印刷しない） -->
+  <section class="label-fax" id="label-fax" hidden>
+    <p class="label-fax-hint">📠 ふつうの A4 の 紙に 印刷して、弁当屋さんへ FAX します。弁当屋さんは 点線で 切って 貼ります（黒ぬりは FAX で つぶれるので 使いません）</p>
+    <iframe class="label-fax-frame" id="label-fax-frame" title="FAX 用の 食札の 見本"></iframe>
+  </section>
+  <p class="label-empty" id="label-empty" role="status" hidden>この日のお弁当の注文は ありません</p>
+
+<script src="データ/メニュー.js" defer></script>
+<script src="data.js" defer></script>
+<script src="食札FAX.js" defer></script><!-- 📠 FAX 用の 食札（カード334・事務室と 同じ ファイル） -->
+<script src="食札.js" defer></script>
+<script src="報告.js" defer></script><!-- 📣 報告（カード291・いちばん最後に 読む） -->
+</body>
+</html>

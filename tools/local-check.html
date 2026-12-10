@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部品の画面をローカルで確かめる（カード132）</title>
+<!-- 部品の中と同じ やり方（mountScreen：Shadow DOM に試作の画面を出す）で、注文する・事務室・弁当屋さん・食札 を出してみる
+     ・データは SharePoint ではなく、試作の data.js（このブラウザの保存）を使う（架空のデータだけ）
+     ・使い方：npm run build のあと、bento-order のフォルダを ローカルのサーバーで開き、tools/local-check.html?mode=order（office／shop／label）
+     ・lib/ の JS は 拡張子なしで import しあうので、下の importmap で .js をおぎなう（サーバーの いちばん上を bento-order にする） -->
+<script type="importmap">
+{ "imports": {
+  "/lib/screens/generated/order": "/lib/screens/generated/order.js",
+  "/lib/screens/generated/office": "/lib/screens/generated/office.js",
+  "/lib/screens/generated/shop": "/lib/screens/generated/shop.js",
+  "/lib/screens/generated/label": "/lib/screens/generated/label.js",
+  "/lib/screens/generated/bill": "/lib/screens/generated/bill.js",
+  "/lib/screens/screenTypes": "/lib/screens/screenTypes.js"
+} }
+</script>
+<script src="local-check/メニュー.js"></script>
+<script src="local-check/data.js"></script>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  .bar { padding: 8px 16px; background: #333; color: #fff; }
+  .bar a { color: #fff; margin-right: 12px; }
+</style>
+</head>
+<body>
+  <p class="bar">部品の画面（ローカル）：
+    <a href="?mode=order">注文する</a><a href="?mode=office">事務室</a><a href="?mode=shop">弁当屋さん</a><a href="?mode=label">食札</a>
+    <span id="local-status"></span></p>
+  <div id="host"></div>
+  <script type="module">
+    import { mountScreen, loadScreen, switchModesFor } from '../lib/screens/mountScreen.js';
+    const sw = new URLSearchParams(location.search).get('switch') || '';
+    const mode = new URLSearchParams(location.search).get('mode') || 'order';
+    const status = document.getElementById('local-status');
+    try {
+      const screen = await loadScreen(mode); // 開く画面の分だけ 読む（カード251）
+      mountScreen(document.getElementById('host'), mode, OrderData, { // data.js の const OrderData（ページ全体で見える）
+        NOSHOW_DAYS: 30, NOSHOW_LIMIT: 3, PICKUP_DEADLINE: '13:00', POINT_USE: 20, POINT_MIN_YEN: 500,
+      }, screen, { switchModes: switchModesFor(sw === 'all', undefined, sw === 'shop') }); // ?switch=all（持ち主・事務室）／shop（弁当屋さん）／なし（生徒）・カード245
+      status.textContent = '（' + mode + ' を出しました）';
+      window.localCheckReady = mode;
+    } catch (e) {
+      status.textContent = '（出せませんでした：' + e.message + '）';
+      window.localCheckError = String(e && e.stack || e);
+    }
+  </script>
+</body>
+</html>

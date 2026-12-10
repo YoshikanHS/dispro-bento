@@ -1,0 +1,180 @@
+/* 先生の請求の封筒用（カード127）
+   封筒に書き写しやすい（または切って貼れる）明細。合計を いちばん大きく。白黒で分かる形（色に頼らない） */
+body.bills {
+  --ink: #000;
+  padding: 0;
+  background: #e9e9ec;
+}
+
+/* ===== 上の操作（印刷には出さない） ===== */
+.bill-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+  background: var(--card);
+  box-shadow: var(--shadow-1);
+}
+.bill-bar .breadcrumb { padding: 0; }
+.bill-title { margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-l); line-height: 1.3; }
+.bill-sub { font-size: var(--fs-s); font-weight: 400; color: var(--sub); }
+.bill-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.bill-print {
+  appearance: none;
+  min-height: 48px;
+  padding: 0 var(--sp-4);
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: 700;
+  color: #fff;
+  background: #2f5d8a;               /* 事務室の紺 */
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.bill-field { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-s); font-weight: 700; }
+.bill-field input {
+  min-height: 48px;
+  padding: 0 var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-s);
+  background: #fff;
+  border: 2px solid var(--gray-2);
+  border-radius: var(--radius-s);
+}
+.bill-seg { display: inline-flex; gap: var(--sp-1); padding: var(--sp-1); background: var(--gray-1); border-radius: var(--radius-s); }
+.bill-seg button {
+  appearance: none;
+  min-height: 44px; /* 押しやすい 44px（カード148） */
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--sub);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.bill-seg button[aria-checked="true"] { color: var(--text); background: #fff; box-shadow: var(--shadow-1); }
+.bill-print:focus-visible, .bill-seg button:focus-visible, .bill-field input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ===== A4 のページ（画面では 紙のように見せる） ===== */
+.bill-pages { padding: var(--sp-4) var(--sp-3) var(--sp-6); overflow-x: auto; }
+.bill-page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto var(--sp-4);
+  padding: 12mm;
+  background: #fff;
+  box-shadow: var(--shadow-2);
+  color: var(--ink);
+  font-family: "BIZ UDPGothic", var(--font);
+}
+
+/* ===== 先生1人分 ===== */
+.bill-slip { display: flex; flex-direction: column; gap: 3mm; }
+.bs-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4mm;
+  padding-bottom: 2mm;
+  border-bottom: .8mm solid var(--ink);
+}
+.bs-month { font-size: 4.2mm; font-weight: 700; }
+.bs-name { font-size: 7mm; font-weight: 700; }
+.bs-name::after { content: "　様"; font-size: .6em; font-weight: 400; }
+.bs-table { width: 100%; border-collapse: collapse; font-size: 4.2mm; }
+.bs-table th { padding: 1mm 2mm; font-size: 3.4mm; font-weight: 700; text-align: left; border-bottom: .4mm solid var(--ink); }
+.bs-table th:last-child { text-align: right; }
+.bs-table td { padding: 1.4mm 2mm; border-bottom: .2mm solid #999; }
+.bs-date { width: 30%; font-variant-numeric: tabular-nums; }
+.bs-code { font-weight: 700; }
+.bs-yen { text-align: right; font-variant-numeric: tabular-nums; }
+/* 合計：いちばん大きく（二重線の上） */
+.bs-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding-top: 2mm;
+  border-top: 1.2mm double var(--ink);
+}
+.bs-total-label { font-size: 4.6mm; font-weight: 700; }
+.bs-total-yen { font-size: 13mm; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.bs-total-yen small { margin-left: 1mm; font-size: .4em; }
+/* 受け取り ✓ の欄 */
+.bs-receipt {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  margin-top: 1mm;
+  padding: 2.5mm 3mm;
+  font-size: 4mm;
+  font-weight: 700;
+  border: .5mm solid var(--ink);
+  border-radius: 1.5mm;
+}
+.bs-check { width: 7mm; height: 7mm; border: .6mm solid var(--ink); border-radius: 1mm; }
+.bs-line { flex: 1; padding-bottom: .5mm; font-weight: 400; color: #555; text-align: right; border-bottom: .3mm solid var(--ink); }
+.bs-sign { flex: 0 0 18mm; }
+
+/* ===== A4 に1人分（data-layout="one"）：大きく、1人ずつ別のページ ===== */
+.bill-pages[data-layout="one"] .bill-page { display: block; padding: 20mm; }
+.bill-pages[data-layout="one"] .bill-slip + .bill-slip { break-before: page; margin-top: 20mm; padding-top: 20mm; border-top: 1px dashed #bbb; }
+.bill-pages[data-layout="one"] .bs-table { font-size: 5.5mm; }
+.bill-pages[data-layout="one"] .bs-name { font-size: 10mm; }
+.bill-pages[data-layout="one"] .bs-total-yen { font-size: 20mm; }
+
+/* ===== A4 に4人分（data-layout="four"）：2×2。切り取り線（点線とハサミ）で 切って封筒に貼る ===== */
+.bill-pages[data-layout="four"] .bill-page {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  height: 297mm;
+  padding: 0;
+}
+.bill-pages[data-layout="four"] .bill-slip { padding: 8mm 8mm 6mm; overflow: hidden; }
+/* 切り取り線：たて・よこの点線 */
+.bill-pages[data-layout="four"] .bill-page::before,
+.bill-pages[data-layout="four"] .bill-page::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.bill-pages[data-layout="four"] .bill-page::before { top: 0; bottom: 0; left: 50%; border-left: .4mm dashed #555; }
+.bill-pages[data-layout="four"] .bill-page::after { left: 0; right: 0; top: 50%; border-top: .4mm dashed #555; }
+.bill-pages[data-layout="four"] .bill-slip:nth-child(1)::after {
+  content: "✂";
+  position: absolute;
+  top: calc(50% - 2.4mm);
+  left: 3mm;
+  font-size: 4.5mm;
+  line-height: 1;
+  background: #fff;
+}
+.bill-pages[data-layout="four"] .bill-slip:nth-child(1) { position: static; }
+
+/* ===== 印刷 ===== */
+@page { size: A4; margin: 0; }
+@media print {
+  body.bills { background: #fff; }
+  .bill-bar { display: none; }
+  .bill-pages { padding: 0; overflow: visible; }
+  .bill-page { margin: 0; box-shadow: none; break-after: page; }
+  /* 1人分の形：どのページも 上に同じ余白 */
+  .bill-pages[data-layout="one"] .bill-page { padding-top: 0; }
+  .bill-pages[data-layout="one"] .bill-slip { padding-top: 20mm; }
+  .bill-pages[data-layout="one"] .bill-slip + .bill-slip { margin-top: 0; border-top: none; }
+}
+
+/* 動きを減らす設定（デザインの方針：CSS の終わりに かならず入れる） */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

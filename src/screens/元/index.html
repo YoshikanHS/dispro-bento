@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ja" data-theme="orange">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>お弁当注文（仮）</title>
+<script src="名前.js" defer></script><!-- アプリの名前（カード128） -->
+<!-- 比べるスイッチ（カード117）。ほかの部品より先に読む -->
+<script src="スイッチ.js"></script>
+<link rel="stylesheet" href="style.css">
+<!-- 選んだ色をおぼえる（カード86）。色がちらつかないように、いちばん先に読む -->
+<script src="色.js"></script>
+</head>
+<body data-app-title="">
+  <!-- ===== いちばん上の帯（カード250・11/23 先生「開いたら すぐ使いたい機能が使えるのが いちばん大事」） =====
+       左に 見出し（すべて・弁当…）、右に 📅 日付（date-chip）・🔍 さがす（search-toggle）・⚙️（dev-toggle）。スクロールしても上に残る
+       ・📅：ふだんは「今日の分」（10:45 を過ぎたら 次に注文できる日）。押すと 日付を選ぶ窓（date-pop）が開く
+       ・🔍：押すと さがす欄（search）が開く
+       ・⚙️：開発用のもの（パンくず・手順の帯・色・音・「お弁当注文（仮）」の箱）を しまっておく所（dev-panel）。ふだんは閉じている
+       開く・閉じるは app.js（topbar の動き）。人気・「はじめに」の帯は 上から外した（「はじめに」は 注文の確認の窓に1行） -->
+  <div class="tabbar" id="tabbar">
+  <nav class="tabs" id="category-tabs" aria-label="なかまでしぼりこむ">
+    <button class="tab is-active" id="tab-all" type="button" data-category="all" aria-pressed="true">すべて</button>
+    <button class="tab" id="tab-bento" type="button" data-category="bento" aria-pressed="false">弁当</button>
+    <button class="tab" id="tab-don" type="button" data-category="don" aria-pressed="false">丼</button>
+    <button class="tab" id="tab-curry" type="button" data-category="curry" aria-pressed="false">カレー</button>
+    <button class="tab" id="tab-men" type="button" data-category="men" aria-pressed="false">麺とご飯</button>
+    <button class="tab" id="tab-side" type="button" data-category="side" aria-pressed="false">おにぎりとパック</button>
+  </nav>
+  <div class="tabbar-actions">
+    <!-- カード270：上の帯の 日付の となり（左）に うつした。
+         ⚡ いつもの（カード115・動きは ⚙️プログラム カード113）。ログイン中の人の前回の注文を、1回でカートに入れる
+         前回の中身を小さく（order-usual-items・量は size-label）と金額（order-usual-price）。注文したことが無い人には hidden のまま -->
+    <button class="order-usual" id="order-usual" type="button" hidden>
+      <span class="order-usual-title">⚡ いつもの</span>
+      <span class="order-usual-items" id="order-usual-items">からあげ弁当<span class="size-label" data-size="large">大盛り</span> ×1</span>
+      <span class="order-usual-price" id="order-usual-price">450円</span>
+      <span class="order-usual-go" aria-hidden="true"><span class="order-usual-ring"></span>長押しで注文</span><!-- カード280：長押しの 輪と 小さい字（タップ＝カート） -->
+    </button>
+    <button class="date-chip" id="date-chip" type="button" aria-expanded="false" aria-controls="date-pop"><span aria-hidden="true">📅</span><span class="date-chip-label" id="date-chip-label">今日の分</span></button>
+    <button class="icon-btn" id="search-toggle" type="button" aria-expanded="false" aria-controls="search-box" aria-label="メニューをさがす">🔍</button>
+    <button class="icon-btn" id="dev-toggle" type="button" aria-expanded="false" aria-controls="dev-panel" aria-label="設定（色・音・手順）">⚙️</button>
+  </div>
+  <div class="search" id="search-box" role="search" hidden>
+    <label class="search-label" for="search-input">メニューをさがす</label>
+    <span class="search-icon" aria-hidden="true">🔍</span>
+    <input class="search-input" id="search-input" type="search" placeholder="さがす（例：カレー）" autocomplete="off">
+  </div>
+
+  <!-- 📅 日付を選ぶ窓（date-chip を押したときだけ） -->
+  <div class="date-pop" id="date-pop" hidden>
+    <!-- 予約する日を選ぶ（今日から2週間分）。日付は見本で、本当は ⚙️プログラム が今日から作る
+         行事の日は is-event（灰色・押せない）。選んだ日は is-selected -->
+    <section class="dates" id="date-picker" aria-labelledby="date-title">
+      <h2 class="dates-title" id="date-title">いつの分を予約する？</h2>
+      <div class="date-list" id="date-list">
+        <button class="date is-selected" id="date-0" type="button" data-date="2026-11-16" aria-pressed="true"><span class="date-md">11/16</span><span class="date-sub">月</span></button>
+        <button class="date" id="date-1" type="button" data-date="2026-11-17" aria-pressed="false"><span class="date-md">11/17</span><span class="date-sub">火</span></button>
+        <button class="date" id="date-2" type="button" data-date="2026-11-18" aria-pressed="false"><span class="date-md">11/18</span><span class="date-sub">水</span></button>
+        <button class="date is-event" id="date-3" type="button" data-date="2026-11-19" aria-pressed="false" disabled><span class="date-md">11/19</span><span class="date-sub">行事</span></button>
+        <button class="date is-event" id="date-4" type="button" data-date="2026-11-20" aria-pressed="false" disabled><span class="date-md">11/20</span><span class="date-sub">行事</span></button>
+        <button class="date is-sat" id="date-5" type="button" data-date="2026-11-21" aria-pressed="false"><span class="date-md">11/21</span><span class="date-sub">土</span></button>
+        <button class="date is-sun" id="date-6" type="button" data-date="2026-11-22" aria-pressed="false"><span class="date-md">11/22</span><span class="date-sub">日</span></button>
+        <button class="date" id="date-7" type="button" data-date="2026-11-23" aria-pressed="false"><span class="date-md">11/23</span><span class="date-sub">月</span></button>
+        <button class="date" id="date-8" type="button" data-date="2026-11-24" aria-pressed="false"><span class="date-md">11/24</span><span class="date-sub">火</span></button>
+        <button class="date" id="date-9" type="button" data-date="2026-11-25" aria-pressed="false"><span class="date-md">11/25</span><span class="date-sub">水</span></button>
+        <button class="date" id="date-10" type="button" data-date="2026-11-26" aria-pressed="false"><span class="date-md">11/26</span><span class="date-sub">木</span></button>
+        <button class="date" id="date-11" type="button" data-date="2026-11-27" aria-pressed="false"><span class="date-md">11/27</span><span class="date-sub">金</span></button>
+        <button class="date is-sat" id="date-12" type="button" data-date="2026-11-28" aria-pressed="false"><span class="date-md">11/28</span><span class="date-sub">土</span></button>
+        <button class="date is-sun" id="date-13" type="button" data-date="2026-11-29" aria-pressed="false"><span class="date-md">11/29</span><span class="date-sub">日</span></button>
+      </div>
+    </section>
+  </div>
+  <!-- ⚙️ 開発用のもの（dev-toggle を押したときだけ） -->
+  <div class="dev-panel" id="dev-panel" hidden>
+    <!-- パンくずリスト。最後の「すべて」は見出しに合わせて変わる（動きは ⚙️プログラム） -->
+    <nav class="breadcrumb" id="breadcrumb" aria-label="パンくずリスト">
+      <ol>
+        <li><span id="crumb-home">ホーム</span></li>
+        <li><span id="crumb-order">弁当注文</span></li>
+        <li><span id="crumb-current" aria-current="page">すべて</span></li>
+      </ol>
+    </nav>
+    <!-- 🧭 試す流れの帯（カード171・試作だけ。出さないときは style.css の --trial-steps を none に）。トップの手順と同じ言葉 -->
+
+    <!-- 🎨 色の切りかえ（カード85）。押すと html の data-theme を orange・green・red・contrast に（動きは 色.js）
+         【案】カード248：オレンジ／緑／赤系 の3つから 生徒が選ぶ（11/24）。青（theme-blue）は 11/22 に「使わない」→ 出さない -->
+    <div class="theme-switch" id="theme-switch" role="group" aria-labelledby="theme-switch-label">
+      <span class="theme-switch-label" id="theme-switch-label">🎨 色</span>
+      <button class="theme-option" id="theme-orange" type="button" aria-pressed="true"><span class="theme-dot" aria-hidden="true"></span>オレンジ</button>
+      <button class="theme-option" id="theme-green" type="button" aria-pressed="false"><span class="theme-dot" aria-hidden="true"></span>緑</button>
+      <button class="theme-option" id="theme-red" type="button" aria-pressed="false"><span class="theme-dot" aria-hidden="true"></span>赤</button>
+      <button class="theme-option" id="theme-blue" type="button" aria-pressed="false"><span class="theme-dot" aria-hidden="true"></span>青</button>
+      <button class="theme-option" id="theme-contrast" type="button" aria-pressed="false"><span class="theme-dot" aria-hidden="true"></span>白黒はっきり</button>
+    </div>
+
+    <header class="site-header">
+      <h1 class="site-title">🍱 <span data-app-name>お弁当注文（仮）</span></h1>
+      <p class="site-lead">食べたいものの写真を押してね（押すたびに1つ増えます）</p>
+    </header>
+  </div>
+  </div>
+
+
+
+
+
+  <!-- 「ただいま注文できません」の帯（カード71）。止めている日・しめ切りのあとに hidden を外す（動きは ⚙️プログラム・カード63）
+       わけ（order-closed-why）は「今日の注文は止まっています」「しめ切りをすぎました」など。
+       注文できないあいだは、「注文する」（order-submit）に disabled、「注文へ」（cart-go）に aria-disabled="true" を付けると灰色になる -->
+  <p class="order-closed" id="order-closed" role="status" hidden><span class="order-closed-title">⛔ ただいま注文できません</span><span class="order-closed-why" id="order-closed-why">今日の注文は止まっています</span></p>
+  <!-- お弁当の注文が止まっています（カード98・動きは ⚙️プログラム カード97）。止まっている人がログインしているときに hidden を外す
+       責めない言い方・やさしい色にする。わけ（order-stopped-why）と、どうすればよいか（order-stopped-how） -->
+  <div class="order-stopped" id="order-stopped" role="status" hidden>
+    <p class="order-stopped-title">🙏 お弁当の注文が、いま止まっています</p>
+    <p class="order-stopped-why" id="order-stopped-why">受け取りに来られなかった日が、30日のうちに3回ありました。</p>
+    <p class="order-stopped-how" id="order-stopped-how">担任の先生か事務室に話すと、また注文できるようになります。</p>
+  </div>
+
+  <!-- 先週の人気 No.1〜3（自動でスライドしない。小さく横にならべるだけ）。順位・品はすべて架空の見本
+       data-item はメニューのカード（item-〇〇）の 〇〇 -->
+  <section class="popular" id="popular" aria-labelledby="popular-title" hidden><!-- カード250：上から外した -->
+    <h2 class="popular-title" id="popular-title">先週の人気</h2>
+    <ol class="popular-list">
+      <li><button class="popular-item" id="popular-1" type="button" data-item="karaage"><span class="rank rank-1">1</span><span class="popular-thumb p-karaage" aria-hidden="true"><img src="img/karaage.jpg" alt="" width="600" height="338" loading="lazy" decoding="async"></span><span class="popular-name">からあげ弁当</span></button></li>
+      <li><button class="popular-item" id="popular-2" type="button" data-item="katsucurry"><span class="rank rank-2">2</span><span class="popular-thumb p-katsucurry" aria-hidden="true">🍛</span><span class="popular-name">カツカレー</span></button></li>
+      <li><button class="popular-item" id="popular-3" type="button" data-item="oyakodon"><span class="rank rank-3">3</span><span class="popular-thumb p-oyakodon" aria-hidden="true">🍳</span><span class="popular-name">親子丼</span></button></li>
+    </ol>
+  </section>
+
+
+
+  <!-- メニュー（すべてを1画面でスクロール）。お弁当・値段はすべて架空（パンはこの画面に出さない）
+       写真（add-〇〇）を押すと1つ増え、小さい「−」（minus-〇〇）で1つ減る。個数は qty-〇〇（動きは ⚙️プログラム） -->
+  <main class="menu" id="menu-list">
+    <article class="item" id="item-mix" data-category="bento" data-name="ミックス弁当" data-price="500">
+      <button class="item-add" id="add-mix" type="button" aria-label="ミックス弁当を1つ増やす">
+        <span class="photo p-mix" aria-hidden="true"><img src="img/nori.jpg" alt="" width="600" height="402" loading="lazy" decoding="async"></span>
+        <span class="info"><span class="name">ミックス弁当</span><span class="price">500円</span></span>
+      </button>
+      <span class="qty" id="qty-mix" aria-label="ミックス弁当の個数">0</span>
+      <button class="minus" id="minus-mix" type="button" aria-label="ミックス弁当を1つ減らす">−</button>
+      <button class="stars is-empty" id="stars-mix" type="button" aria-label="ミックス弁当のみんなの感想を見る"><span class="stars-avg">★ー</span></button>
+    </article>
+    <article class="item" id="item-karaage" data-category="bento" data-name="からあげ弁当" data-price="450">
+      <button class="item-add" id="add-karaage" type="button" aria-label="からあげ弁当を1つ増やす">
+        <span class="photo p-karaage" aria-hidden="true"><img src="img/karaage.jpg" alt="" width="600" height="338" loading="lazy" decoding="async"></span>
+        <span class="info"><span class="name">からあげ弁当</span><span class="price">450円</span></span>
+      </button>
+      <span class="qty" id="qty-karaage" aria-label="からあげ弁当の個数">0</span>
+      <button class="minus" id="minus-karaage" type="button" aria-label="からあげ弁当を1つ減らす">−</button>
+      <button class="stars" id="stars-karaage" type="button" aria-label="からあげ弁当のみんなの感想（星 4.5・4件）を見る"><span class="stars-avg">★4.5</span><span class="stars-count">（4件）</span></button>
+    </article>
+    <article class="item" id="item-oyakodon" data-category="don" data-name="親子丼" data-price="450">
+      <button class="item-add" id="add-oyakodon" type="button" aria-label="親子丼を1つ増やす">
+        <span class="photo p-oyakodon" aria-hidden="true">🍳</span>
+        <span class="info"><span class="name">親子丼</span><span class="price">450円</span></span>
+      </button>
+      <span class="qty" id="qty-oyakodon" aria-label="親子丼の個数">0</span>
+      <button class="minus" id="minus-oyakodon" type="button" aria-label="親子丼を1つ減らす">−</button>
+      <button class="stars" id="stars-oyakodon" type="button" aria-label="親子丼のみんなの感想（星 4.0・2件）を見る"><span class="stars-avg">★4.0</span><span class="stars-count">（2件）</span></button>
+    </article>
+    <article class="item" id="item-katsudon" data-category="don" data-name="かつ丼" data-price="500">
+      <button class="item-add" id="add-katsudon" type="button" aria-label="かつ丼を1つ増やす">
+        <span class="photo p-katsudon" aria-hidden="true">🍚</span>
+        <span class="info"><span class="name">かつ丼</span><span class="price">500円</span></span>
+      </button>
+      <span class="qty" id="qty-katsudon" aria-label="かつ丼の個数">0</span>
+      <button class="minus" id="minus-katsudon" type="button" aria-label="かつ丼を1つ減らす">−</button>
+      <button class="stars is-empty" id="stars-katsudon" type="button" aria-label="かつ丼のみんなの感想を見る"><span class="stars-avg">★ー</span></button>
+    </article>
+    <article class="item" id="item-katsucurry" data-category="curry" data-name="カツカレー" data-price="500">
+      <button class="item-add" id="add-katsucurry" type="button" aria-label="カツカレーを1つ増やす">
+        <span class="photo p-katsucurry" aria-hidden="true">🍛</span>
+        <span class="info"><span class="name">カツカレー</span><span class="price">500円</span></span>
+      </button>
+      <span class="qty" id="qty-katsucurry" aria-label="カツカレーの個数">0</span>
+      <button class="minus" id="minus-katsucurry" type="button" aria-label="カツカレーを1つ減らす">−</button>
+      <button class="stars is-empty" id="stars-katsucurry" type="button" aria-label="カツカレーのみんなの感想を見る"><span class="stars-avg">★ー</span></button>
+    </article>
+    <article class="item" id="item-yasaicurry" data-category="curry" data-name="野菜カレー" data-price="400">
+      <button class="item-add" id="add-yasaicurry" type="button" aria-label="野菜カレーを1つ増やす">
+        <span class="photo p-yasaicurry" aria-hidden="true">🥕</span>
+        <span class="info"><span class="name">野菜カレー</span><span class="price">400円</span></span>
+      </button>
+      <span class="qty" id="qty-yasaicurry" aria-label="野菜カレーの個数">0</span>
+      <button class="minus" id="minus-yasaicurry" type="button" aria-label="野菜カレーを1つ減らす">−</button>
+      <button class="stars" id="stars-yasaicurry" type="button" aria-label="野菜カレーのみんなの感想（星 3.0・1件）を見る"><span class="stars-avg">★3.0</span><span class="stars-count">（1件）</span></button>
+    </article>
+    <article class="item" id="item-udon" data-category="men" data-name="うどん" data-price="350">
+      <button class="item-add" id="add-udon" type="button" aria-label="うどんを1つ増やす">
+        <span class="photo p-udon" aria-hidden="true">🍜</span>
+        <span class="info"><span class="name">うどん</span><span class="price">350円</span></span>
+      </button>
+      <span class="qty" id="qty-udon" aria-label="うどんの個数">0</span>
+      <button class="minus" id="minus-udon" type="button" aria-label="うどんを1つ減らす">−</button>
+      <button class="stars is-empty" id="stars-udon" type="button" aria-label="うどんのみんなの感想を見る"><span class="stars-avg">★ー</span></button>
+    </article>
+    <article class="item" id="item-soba" data-category="men" data-name="そば" data-price="350">
+      <button class="item-add" id="add-soba" type="button" aria-label="そばを1つ増やす">
+        <span class="photo p-soba" aria-hidden="true">🥢</span>
+        <span class="info"><span class="name">そば</span><span class="price">350円</span></span>
+      </button>
+      <span class="qty" id="qty-soba" aria-label="そばの個数">0</span>
+      <button class="minus" id="minus-soba" type="button" aria-label="そばを1つ減らす">−</button>
+      <button class="stars is-empty" id="stars-soba" type="button" aria-label="そばのみんなの感想を見る"><span class="stars-avg">★ー</span></button>
+    </article>
+    <article class="item" id="item-karaageonly" data-category="side" data-name="からあげだけ" data-price="250">
+      <button class="item-add" id="add-karaageonly" type="button" aria-label="からあげだけを1つ増やす">
+        <span class="photo p-karaageonly" aria-hidden="true">🍗</span>
+        <span class="info"><span class="name">からあげだけ</span><span class="price">250円</span></span>
+      </button>
+      <span class="qty" id="qty-karaageonly" aria-label="からあげだけの個数">0</span>
+      <button class="minus" id="minus-karaageonly" type="button" aria-label="からあげだけを1つ減らす">−</button>
+      <button class="stars is-empty" id="stars-karaageonly" type="button" aria-label="からあげだけのみんなの感想を見る"><span class="stars-avg">★ー</span></button>
+    </article>
+    <article class="item" id="item-onigiri" data-category="side" data-name="おにぎり" data-price="120">
+      <button class="item-add" id="add-onigiri" type="button" aria-label="おにぎりを1つ増やす">
+        <span class="photo p-onigiri" aria-hidden="true">🍙</span>
+        <span class="info"><span class="name">おにぎり</span><span class="price">120円</span></span>
+      </button>
+      <span class="qty" id="qty-onigiri" aria-label="おにぎりの個数">0</span>
+      <button class="minus" id="minus-onigiri" type="button" aria-label="おにぎりを1つ減らす">−</button>
+      <button class="stars is-empty" id="stars-onigiri" type="button" aria-label="おにぎりのみんなの感想を見る"><span class="stars-avg">★ー</span></button>
+    </article>
+  </main>
+
+  <!-- カート欄（⚙️プログラム が数を入れる）
+       iPad 横向き：画面の右にずっと出ている／縦向き：画面の下のバー（品数と合計・「注文へ」）
+       cart-list には、入れた品を <li> で入れてもらう想定（からのときは cart-empty を出す） -->
+  <aside class="total cart" id="order-total" aria-label="カート" aria-live="polite">
+    <h2 class="cart-title">🛒 カート</h2>
+    <!-- iPad 縦のバーで押すと、入れた品の一覧（cart-list）が下から出る（カード40）。
+         開いているときは order-total に is-open、このボタンに aria-expanded="true" を付ける（動きは ⚙️プログラム） -->
+    <button class="cart-toggle" id="cart-toggle" type="button" aria-expanded="false" aria-controls="cart-list">🛒 カート</button>
+    <!-- 1品の行の形（カード40・41）：
+         <li data-item="karaage" data-size="large"><span>からあげ弁当<span class="size-label" data-size="large">大盛り</span> ×2</span><span>900円</span>
+           <button class="cart-minus" type="button" data-item="karaage" aria-label="からあげ弁当を1つへらす">−</button></li>
+         「×」は使わない。行を左にずらす（スワイプ）と消える（カード64・65）
+         量を変える（カード115・動きは ⚙️プログラム カード114）。名前の span のあとに、どちらか1つを入れる（量を選べない品には入れない）
+         ・案A 上下スワイプの札：<span class="cart-size-swipe" role="slider" tabindex="0" aria-label="量" data-size="normal">普通</span>（上へ＝大盛り・下へ＝小盛り。ずらしている間 is-dragging と --size-y）
+         ・案B 3つのボタン：<span class="cart-size-buttons" role="group" aria-label="量"><button type="button" class="cart-size-btn" data-size="small" aria-pressed="false">小</button><button … data-size="normal" aria-pressed="true">普</button><button … data-size="large" aria-pressed="false">大</button></span> -->
+    <ul class="cart-list" id="cart-list"></ul>
+    <p class="cart-empty" id="cart-empty">ここに入ります</p>
+    <p class="cart-sum"><span class="cart-count"><span id="total-count">0</span> 個</span><span class="cart-price"><span id="total-price">0</span> 円</span></p>
+    <!-- カートのバーで確定（カード115・動きは ⚙️プログラム カード113）。「注文へ」（cart-go）のかわりに出す
+         CONFIRM_MODE が "hold" なら cart-hold（長押しの輪・押している間 is-holding・時間は --confirm-hold-ms）、"slide" なら cart-slide（105番の みぞ と同じ）
+         出ている間は バーが少し高くなる（縦）。中身は バーの上の一覧（cart-list）で確かめる -->
+    <div class="cart-confirm" id="cart-confirm" hidden>
+      <button class="cart-hold" id="cart-hold" type="button"><span class="cart-hold-ring" aria-hidden="true"></span><span class="cart-hold-text">長押しで注文</span></button>
+      <div class="confirm-slide cart-slide" id="cart-slide" role="slider" tabindex="0" aria-label="右へスライドして注文する" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <span class="confirm-slide-fill" aria-hidden="true"></span>
+        <span class="confirm-slide-text" aria-hidden="true">スライドして注文 →</span>
+        <span class="confirm-slide-knob" aria-hidden="true">🍱</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 「〇〇をカートに入れました」のお知らせ（⚙️プログラム が出して2秒で消す。見た目は 🎨デザイン にお願い） -->
+  <p class="toast" id="toast" role="status" hidden></p>
+
+
+  <!-- 量を選ぶ窓（カード61）。写真を押すと出す。〇〇（size-dialog-name）に品の名前を入れる。
+       「小盛り」（size-small）・「普通」（size-normal）・「大盛り」（size-large）を押すとカートに入れて閉じる。「やめる」（size-cancel）は何もせず閉じる
+       量を選べない品（からあげだけ・おにぎり など）は、この窓を出さずに そのままカートへ（開け閉めとカートに入れる動きは ⚙️プログラム・カード62） -->
+  <dialog class="size-dialog" id="size-dialog" aria-labelledby="size-dialog-title">
+    <p class="size-dialog-title" id="size-dialog-title"><span id="size-dialog-name">からあげ弁当</span>の量は？</p>
+    <div class="size-choices">
+      <button class="size-choice" id="size-small" type="button" data-size="small"><span class="size-pic" aria-hidden="true">🍚</span>小盛り</button>
+      <button class="size-choice" id="size-normal" type="button" data-size="normal"><span class="size-pic" aria-hidden="true">🍚</span>普通</button>
+      <button class="size-choice" id="size-large" type="button" data-size="large"><span class="size-pic" aria-hidden="true">🍚</span>大盛り</button>
+    </div>
+    <button class="size-cancel" id="size-cancel" type="button">やめる</button>
+  </dialog>
+
+  <!-- 注文の お知らせ（order-message）と 来なかったの 注意（noshow-note）。注文ボタンは カートの「長押しで注文」（cart-hold）1つだけ
+       （カード254・11/23 先生の決定：前の「🧾 注文する」の箱と「注文する」ボタンは 消した） -->
+  <div class="order-info" id="order-info">
+    <p class="order-message" id="order-message" role="status"></p>
+    <p class="noshow-note" id="noshow-note">⚠ 注文したのに取りに来ないことが 30日で3回あると、お弁当の注文が止まります。欠席・早退・公欠の日は 10:45 までに取り消してね</p><!-- 来なかったのルールの注意書き（カード128）。数は app.js が設定から入れなおす -->
+  </div>
+
+  <!-- 注文したもの（⚙️プログラム がブラウザに保存した注文を並べる。見た目は 🎨デザイン にお願い） -->
+  <section class="history" id="order-history" aria-labelledby="history-title">
+    <h2 class="history-title" id="history-title">📋 注文したもの</h2>
+    <ul class="history-list" id="history-list"></ul>
+  </section>
+
+  <!-- 🧾 今月の注文（カード83）。今月の合計金額と回数（receipt-month）と、注文の一覧をレシートのように（receipt-month-list）。
+       1回分は li ＝ 日付（rm-date）・品（rm-items）・金額（rm-price）。取り消した注文は入れない。中身は架空の見本（数えるのは ⚙️プログラム） -->
+  <section class="month-receipt" id="month-receipt" aria-labelledby="month-receipt-title">
+    <h2 class="month-receipt-title" id="month-receipt-title">🧾 今月の注文</h2>
+    <div class="month-paper">
+      <p class="month-head">11月の分</p>
+      <ul class="month-list" id="receipt-month-list">
+        <li><span class="rm-date">11/10（月）</span><span class="rm-items">からあげ弁当 ×1</span><span class="rm-price">450円</span></li>
+        <li><span class="rm-date">11/12（水）</span><span class="rm-items">カツカレー ×1</span><span class="rm-price">500円</span></li>
+        <li><span class="rm-date">11/13（木）</span><span class="rm-items">親子丼 ×1、おにぎり ×1</span><span class="rm-price">570円</span></li>
+        <li><span class="rm-date">11/18（水）</span><span class="rm-items">からあげ弁当<span class="size-label" data-size="large">大盛り</span> ×1</span><span class="rm-price">450円</span></li>
+      </ul>
+      <p class="month-sum" id="receipt-month"><span>合計（4回）</span><strong>1,970円</strong></p>
+    </div>
+  </section>
+  <!-- ポイントカード（カード100・動きは ⚙️プログラム カード99）。ログイン中の人の分を出す（ログインしていないときは hidden）
+       受け取り済の1個で1ポイント。10マスのスタンプ（point-stamp。たまったマスに is-on）・たまった数 point-count・10で「🎉 特典」（point-reward の hidden を外す）
+       見本は 7ポイント
+       カード153【案】見せ方を2つ：案A「マス」（今のまま・point-stamps）／案B「バー」（point-bar ＋ point-left）。
+         ・⚙️プログラム：POINT_LOOK が "bar" のとき #point-card に class="is-bar" を付ける（マスがかくれて、バーが出る）
+         ・バーのたまり具合は point-bar の style="--point-ratio: 0〜1"（たまった数 ÷ POINT_GOAL）と aria-label
+         ・「あと〇回」の数は point-left-num、特典の名前は point-left-reward（POINT_REWARD の「と交換」の前まで）
+         ・見本は 7 / 20 → --point-ratio: .35・あと 13回 -->
+  <!-- カード249：季節の4枚（11/23 先生の決定）。20ポイントで1枚。春→夏→秋→冬 の順に 次のカードへ。4枚そろったら特典（中身は まだ）
+       ・point-season：今のカードの季節（data-season = spring・summer・autumn・winter）。絵の場所 point-season-art
+         絵が できたら point-season-art の中を <img src="img/point/spring.png" alt=""> などに かえる（今は 仮の絵 🌸🌻🍁⛄ と 季節の色）
+       ・point-album：「集めたカード 〇／4」（point-album-count）と 4つの小さい札（point-album-spring など。集めたら is-got・今のカードは is-now）
+       ・数と季節を入れるのは app.js の showPointSeason（マスの形は 今のまま。パズルか マスかは 11/24 に生徒が選ぶ） -->
+  <!-- カード294（🎨デザイン・293番と組み）：「何と交換できるか」・交換ボタン・頼んだ（まだ）・使用済みカードの重ね。動きと数は ⚙️プログラム 293番
+       ・point-wallet：使用済みの束（point-used）と 今のカード（point-card）を 並べる入れもの。iPad 横・PC は 束が 左／iPad 縦・スマホは 束が 上
+       ・point-exchange-note：カードの いちばん上の1行「🎁 20個で 〇〇と交換できるよ」。〇〇（point-exchange-reward）に POINT_REWARD の「と交換」の前まで を入れ、
+         point-exchange-tail（「と交換できるよ」）の hidden を外す。20 は point-exchange-goal
+         はじめの字は「（何と交換できるかは 確かめ中）」（JS が 無くても この字が出る・このときは tail を かくしたまま）
+       ・20個たまったら #point-card に is-ready ＋ point-exchange の hidden を外す →「🎁 交換する」（point-exchange-btn）が オレンジで大きく出る
+       ・頼んだあと（弁当屋さんの 承認の前）は #point-card に is-pending ＋ point-exchange-status の hidden を外す（ボタンは かくれる）。番号は point-exchange-no
+       ・使用済み：point-used の hidden を外し、point-used-list に 1枚ごとに <li class="point-used-card" data-season="spring"><span aria-hidden="true">🌸</span></li>（古い順）。枚数は point-used-count -->
+  <div class="point-wallet" id="point-wallet">
+  <div class="point-used" id="point-used" hidden>
+    <ol class="point-used-list" id="point-used-list" aria-hidden="true">
+      <li class="point-used-card" data-season="spring"><span aria-hidden="true">🌸</span></li>
+    </ol>
+    <p class="point-used-label">使用済み <strong class="point-used-count" id="point-used-count">1</strong>枚</p>
+  </div>
+  <section class="point-card" id="point-card" aria-label="ポイントカード">
+    <p class="point-exchange-note" id="point-exchange-note"><span aria-hidden="true">🎁</span> <span class="point-exchange-goal" id="point-exchange-goal">20</span>個で <strong class="point-exchange-reward" id="point-exchange-reward">（何と交換できるかは 確かめ中）</strong><span class="point-exchange-tail" id="point-exchange-tail" hidden>と交換できるよ</span></p>
+    <div class="point-exchange" id="point-exchange" hidden>
+      <button type="button" class="point-exchange-btn" id="point-exchange-btn">🎁 交換する</button>
+      <p class="point-exchange-status" id="point-exchange-status" role="status" hidden><span aria-hidden="true">⏳</span> 交換を頼みました（まだ）　番号 <strong class="point-exchange-no" id="point-exchange-no">12</strong><span class="point-exchange-hint">事務室が OK したら 200円引きに なります</span><!-- カード340：弁当屋さんは アプリを 使わない --></p>
+    </div>
+    <div class="point-season" id="point-season" data-season="spring">
+      <span class="point-season-art" id="point-season-art" aria-hidden="true">🌸</span>
+      <span class="point-season-name" id="point-season-name">春のカード</span>
+    </div>
+    <p class="point-title">🎫 ポイントカード <span class="point-sub">受け取った1個で1ポイント</span></p>
+    <!-- 季節の絵の台紙（カード266）：絵（point-board-img・3:2）を敷き、下半分に マス20 を重ねる。絵は app.js が data-img-base ＋ 季節.webp で入れる
+         絵が読めないとき（本物で 絵を まだ ライブラリに置いていない など）は 絵なしの 今の形（マスだけ）になる -->
+    <div class="point-board" id="point-board" data-img-base="img/point/">
+      <div class="point-stamps"><span class="point-stamp is-on" aria-hidden="true">🍱</span><span class="point-stamp is-on" aria-hidden="true">🍱</span><span class="point-stamp is-on" aria-hidden="true">🍱</span><span class="point-stamp is-on" aria-hidden="true">🍱</span><span class="point-stamp is-on" aria-hidden="true">🍱</span><span class="point-stamp is-on" aria-hidden="true">🍱</span><span class="point-stamp is-on" aria-hidden="true">🍱</span><span class="point-stamp" aria-hidden="true">8</span><span class="point-stamp" aria-hidden="true">9</span><span class="point-stamp" aria-hidden="true">10</span></div>
+    </div>
+    <div class="point-bar" id="point-bar" role="img" aria-label="20ポイントのうち 7ポイント" style="--point-ratio: .35"><span class="point-bar-fill"></span></div>
+    <p class="point-left" id="point-left">あと <strong class="point-left-num" id="point-left-num">13</strong>回で <span class="point-left-reward" id="point-left-reward">とり天パック</span></p>
+    <p class="point-now"><span class="point-count" id="point-count">7</span> / 10<span class="point-reward" id="point-reward" hidden>🎉 特典</span></p>
+    <div class="point-album" id="point-album">
+      <p class="point-album-label">集めたカード <strong class="point-album-count" id="point-album-count">0</strong>／4</p>
+      <ol class="point-album-list">
+        <li class="point-album-item is-now" id="point-album-spring" data-season="spring"><span aria-hidden="true">🌸</span>春</li>
+        <li class="point-album-item" id="point-album-summer" data-season="summer"><span aria-hidden="true">🌻</span>夏</li>
+        <li class="point-album-item" id="point-album-autumn" data-season="autumn"><span aria-hidden="true">🍁</span>秋</li>
+        <li class="point-album-item" id="point-album-winter" data-season="winter"><span aria-hidden="true">⛄</span>冬</li>
+      </ol>
+    </div>
+  </section>
+  </div>
+
+
+
+  <!-- 控えの窓（カード53）。「注文したもの」の No.〇（history-no）を押すと、受け取りのときに見せやすい大きさで出す。
+       中身（receipt-info・receipt-no・receipt-items）は架空の見本。開け閉めと中身は ⚙️プログラム
+       QR コード（receipt-qr）は、ライブラリの先生の OK が出たら入れる。今は「準備中」の場所だけ -->
+  <dialog class="receipt-dialog" id="receipt-dialog" aria-labelledby="receipt-title">
+    <p class="receipt-title" id="receipt-title">🧾 受け取りのときに見せてね</p>
+    <p class="receipt-info" id="receipt-info">11月18日（水）・お弁当</p>
+    <p class="receipt-no" id="receipt-no">No.12</p>
+    <div class="receipt-qr" id="receipt-qr" aria-label="QR コード">QR コード<br>（準備中）</div>
+    <p class="receipt-items" id="receipt-items">からあげ弁当×2、うどん×1（1,250円）</p>
+    <button class="receipt-close" id="receipt-close" type="button">とじる</button>
+  </dialog>
+
+  <!-- 受け取りの画面（カード120・動きは ⚙️プログラム）。受け取るときに、番号を画面いっぱいに大きく見せる（はなれた所からでも読める）
+       白い地に黒い大きな数字（明るさが足りなくても読める）。下に QR（pickup-show-qr・106番）。開け閉めは showModal()／close()
+       中身：日付とお店（pickup-show-info）・番号（pickup-show-no）・品（pickup-show-items）。中身は架空の見本 -->
+  <dialog class="pickup-show" id="pickup-show" aria-labelledby="pickup-show-label">
+    <p class="pickup-show-label" id="pickup-show-label">受け取りの番号</p>
+    <p class="pickup-show-info" id="pickup-show-info">11月18日（水）・お弁当</p>
+    <p class="pickup-show-no" id="pickup-show-no">12</p>
+    <p class="pickup-show-items" id="pickup-show-items">からあげ弁当 大盛り ×1</p>
+    <div class="pickup-show-qr" id="pickup-show-qr" aria-label="QR コード">QR</div>
+    <button class="pickup-show-close" id="pickup-show-close" type="button">とじる</button>
+  </dialog>
+
+  <footer class="site-footer">
+    <p class="note">※試作です。お弁当・値段はすべて架空です</p>
+  </footer>
+
+  <!-- みんなの感想の窓（カード66）。カードの「★4.5（4件）」（stars-〇〇）を押すと出す。
+       中身は架空の見本（からあげ弁当）。本当の中身と開け閉めは ⚙️プログラム（カード67）
+       ・品の名前（review-dialog-name）・星の平均（review-dialog-avg と、星の帯 review-dialog-bar の --avg に 0〜5）・件数（review-dialog-count）
+       ・ハッシュタグの数（review-dialog-tags の中に <span>#おすすめ 3</span>）
+       ・感想の一覧（review-dialog-list の中に li。li の中は 星（review-item-stars）と 文（review-item-text））
+       ・感想が無い品は、review-dialog-empty の hidden を外し、ほかの所に hidden を付ける -->
+  <dialog class="review-dialog" id="review-dialog" aria-labelledby="review-dialog-name">
+    <h2 class="review-dialog-name" id="review-dialog-name">からあげ弁当</h2>
+    <p class="review-dialog-score" id="review-dialog-score">
+      <span class="stars-bar" id="review-dialog-bar" style="--avg: 4.5" aria-hidden="true"></span>
+      <span class="review-dialog-avg" id="review-dialog-avg">★4.5</span>
+      <span class="review-dialog-count" id="review-dialog-count">（4件）</span>
+    </p>
+    <p class="review-dialog-tags" id="review-dialog-tags"><span>#おすすめ 3</span><span>#ボリューム満点 2</span><span>#また食べたい 2</span></p>
+    <ul class="review-dialog-list" id="review-dialog-list">
+      <li><span class="review-item-stars">★★★★★</span><span class="review-item-text">からあげが大きくて、おなかいっぱいになった</span></li>
+      <li><span class="review-item-stars">★★★★★</span><span class="review-item-text">また食べたい！</span></li>
+      <li><span class="review-item-stars">★★★★☆</span><span class="review-item-text">ごはんがもう少し多いとうれしい</span></li>
+      <li><span class="review-item-stars">★★★★☆</span><span class="review-item-text">（文はなし）</span></li>
+    </ul>
+    <p class="review-dialog-empty" id="review-dialog-empty" hidden>まだ感想がありません</p>
+    <button class="review-dialog-close" id="review-dialog-close" type="button">とじる</button>
+  </dialog>
+
+  <!-- 注文の確認の窓（カード38）。「注文する」を押したときに出す（写真を押してカートに入れるときは出さない）。
+       中身（confirm-date・confirm-list・confirm-total）は架空の見本。本当の中身と開け閉めは ⚙️プログラム（カード39）
+       confirm-list の中は、お店ごとに section.confirm-shop（h3＋ul＋小計 p.confirm-subtotal）の形 -->
+  <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+    <h2 class="confirm-title" id="confirm-title">この注文でよろしいですか？</h2>
+    <p class="confirm-date" id="confirm-date">11月18日（水）の分</p>
+    <div class="confirm-list" id="confirm-list">
+      <section class="confirm-shop" data-shop="bento">
+        <h3>🍱 お弁当</h3>
+        <ul>
+          <li><span>からあげ弁当<span class="size-label" data-size="large">大盛り</span> ×2</span><span>900円</span></li>
+          <li><span>うどん ×1</span><span>350円</span></li>
+        </ul>
+        <p class="confirm-subtotal"><span>小計</span><span>1,250円</span></p>
+      </section>
+    </div>
+    <p class="confirm-sum"><span>合計</span><span class="confirm-total" id="confirm-total">1,250円</span></p>
+    <p class="confirm-noshow" id="confirm-noshow">⚠ 注文したのに取りに来ないことが 30日で3回あると、お弁当の注文が止まります</p><!-- カード250：上の「はじめに」の帯のかわり（247番が入ったら そちらに まとめる） -->
+    <div class="confirm-actions">
+      <button class="confirm-back" id="confirm-back" type="button">もどる</button>
+      <button class="confirm-ok" id="confirm-ok" type="button">注文する</button>
+      <!-- 案B「スライドして注文」（カード105・動きは ⚙️プログラム カード102）。CONFIRM_MODE が "slide" のときだけ、confirm-ok のかわりに出す（hidden を外す）
+           つまみ（confirm-slide-knob）を ずらした量を、confirm-slide に --slide-x（例：120px）で渡す → つまみが動き、後ろに色（confirm-slide-fill）がのびる
+           ずらしている間は is-sliding（指についてくる）。はなして もどすときは is-sliding を外して is-returning を付ける（すっと もどる）。右はしまで行ったら is-done -->
+      <div class="confirm-slide" id="confirm-slide" role="slider" tabindex="0" aria-label="右へスライドして注文する" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+        <span class="confirm-slide-fill" aria-hidden="true"></span>
+        <span class="confirm-slide-text" aria-hidden="true">スライドして注文 →</span>
+        <span class="confirm-slide-knob" id="confirm-slide-knob" aria-hidden="true">🍱</span>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="データ/メニュー.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="ログイン.js" defer></script>
+  <script src="データ/更新のきろく.js" defer></script><!-- 版と 更新のきろく（いちばん下の「v1.1」・カード215） -->
+  <script src="報告.js" defer></script><!-- 📣 報告（カード291・いちばん最後に 読む） -->
+</body>
+</html>

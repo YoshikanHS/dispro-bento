@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/config.2.0.schema.json",
+  "version": "2.0",
+  "bundles": {
+    "bento-order-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/bentoOrder/BentoOrderWebPart.js",
+          "manifest": "./src/webparts/bentoOrder/BentoOrderWebPart.manifest.json"
+        }
+      ]
+    }
+  },
+  "externals": {},
+  "localizedResources": {
+    "BentoOrderWebPartStrings": "lib/webparts/bentoOrder/loc/{locale}.js"
+  }
+}

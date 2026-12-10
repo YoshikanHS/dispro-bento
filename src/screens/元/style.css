@@ -1,0 +1,3650 @@
+/* 弁当注文：注文する画面の見た目
+   色はここ（:root）にまとめてある。あとで見た目（スキン）を変えたいときは、ここを変える */
+:root {
+  /* お弁当のお店は「オレンジ系」（色は2〜3色にしぼる） */
+  --bg: #f4f4f2;          /* うすい灰色の背景（カード234：白いカードが 影で うき上がって見える）。前は うすいクリーム色 #fff8f1 */
+  --text: #2b2b2b;
+  --sub: #6b6b6b;
+  --line: #e8e6e3;        /* 線は うすい灰色（カード234：線は区切りが どうしても いる所だけ） */
+  --accent: #f26b1d;      /* オレンジ：見出しの選ばれた色・値段の色 */
+  --accent-dark: #c9500d; /* こいオレンジ：文字に使う */
+  --accent-soft: #efedea; /* 選ばれていない見出しの地。カード234で うすいオレンジ #ffe9d6 → うすい灰色（オレンジは 大事な所だけ） */
+  --accent-2: #ff9d42;    /* 明るいオレンジ：上の帯と「注文する」のグラデーションの終わり */
+  --accent-text: #ffffff;
+  --success: #2e7d4f;     /* 緑：「できた」（支払済・受け取り済・注文済み）だけに使う */
+  --danger: #c62828;      /* 赤：注意（売り切れ・止める・まだ注文できていません）だけに使う */
+  --focus: #2b2b2b;       /* キーボードで選んでいる所のわく（カード234：青をやめて こい灰色） */
+  --gray-1: #f3f3f3;      /* うすい灰色：「もどる」「やめる」などの地 */
+  --gray-2: #dddddd;      /* 灰色の線 */
+  --gray-3: #9a9a9a;      /* うすい字 */
+  --sun: #d63a2f;         /* 日曜の字 */
+  --sat: #8a6a3a;         /* 土曜の字（カード234：青をやめて 茶色。日曜の赤と見分けられる） */
+  --status-paid: var(--success);      /* 「支払済」の札の緑（名前は仮） */
+  --status-paid-soft: #e3f4e8;
+  --card: #ffffff;
+  --page-max: 1180px;     /* iPad（10.9インチ）の横はば。左右に大きな空白を作らない */
+  /* 文字（カード78「字が細くて見にくい」）：読みやすい BIZ UDPゴシック → 無いときは ヒラギノ角ゴ（iPad）・Yu Gothic UI（Windows）。本文の太さは 500 */
+  --font: "BIZ UDPGothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-weight: 500;
+
+  /* ===== デザインの方針（仕様書/デザインの方針.md）のきまり（カード109） ===== */
+  /* 文字の大きさは 6段だけ：おまけ 14・ふつう 16・品の名前とボタン 18・値段と小見出し 22・見出し 28・いちばん大きく見せたい数 36 */
+  --fs-xs: 14px;
+  --fs-s: 16px;
+  --fs-m: 18px;
+  --fs-l: 22px;
+  --fs-xl: 28px;
+  --fs-2xl: 36px;
+  /* 余白は 8px のくり返し */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 16px;
+  --sp-4: 24px;
+  --sp-5: 32px;
+  --sp-6: 48px;
+  /* 角丸は 3つだけ：小（札・入力欄）・中（カード・ボタン）・まる */
+  --radius-s: 8px;
+  --radius: 16px;
+  --radius-pill: 999px;
+  /* 影は 2つだけ：ふつう（カード）・浮いている（下のバー・窓・お知らせ）。下のバーは上に向けた影 */
+  --shadow-1: 0 2px 8px rgba(0, 0, 0, .08);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, .16);
+  --shadow-2-up: 0 -8px 24px rgba(0, 0, 0, .12);
+  --shadow: var(--shadow-1);
+  /* 動き：時間とイージング（Material 3） */
+  --dur-press: .1s;       /* 押したときのへこみ */
+  --dur-small: .18s;      /* 数字・札・お知らせ */
+  --dur-panel: .26s;      /* 窓・下から出るカート */
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(.05, .7, .1, 1);
+  --ease-exit: cubic-bezier(.3, 0, .8, .15);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-weight: var(--font-weight);
+  line-height: 1.5;
+}
+
+/* パンくずリスト（ホーム ＞ 弁当注文 ＞ すべて） */
+.breadcrumb {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 12px 20px 0;
+  font-size: var(--fs-xs);
+}
+.breadcrumb ol { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.breadcrumb li + li::before { content: "＞"; margin: 0 6px; color: var(--sub); }
+.breadcrumb a { color: var(--sub); text-decoration: underline; }
+/* パンくずのリンクは字が小さいので、押せる所だけ 高さ 44px に広げる（カード148。字の大きさは そのまま） */
+.breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; margin: 0 -4px; }
+.breadcrumb a:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-s); }
+.breadcrumb [aria-current="page"] { font-weight: bold; }
+
+/* 🧭 試す流れの「つぎへ」の帯（カード171・試作だけ）。注文画面 1／3 → 事務室 2／3 → 弁当屋さん 3／3（トップの手順と同じ言葉）
+   ★ 本物（1.0）で出さないときは、ここ1か所：下の --trial-steps を none にする（html は そのままでよい） */
+:root { --trial-steps: flex; }
+.trial-steps {
+  display: var(--trial-steps);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px var(--sp-3);
+  max-width: calc(var(--page-max) - 40px);
+  min-height: 44px;
+  margin: var(--sp-1) auto 0;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-s);
+  color: var(--text);
+  text-decoration: none;
+  background: var(--card);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-pill);
+}
+@media (max-width: 1219px) { .trial-steps { margin-left: 20px; margin-right: 20px; } }
+.trial-steps-now { font-weight: 700; }
+.trial-steps-next { font-weight: 700; color: var(--accent-dark); white-space: nowrap; }
+.trial-steps:active { transform: scale(.98); }
+.trial-steps:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* 📭 注文が0件のときの案内（カード176・試作だけ）。a.trial-steps.empty-guide（事務室・弁当屋さん・食札）
+   ふだんは かくす。その画面が「まだありません」を出しているときだけ、171番の帯と同じ形で出す（JS なし・:has()）
+   ・事務室：人ごとの一覧（#order-list）に 本物の注文の行（data-status 付き）が1つも無い
+   ・弁当屋さん：受け取りの一覧に「まだありません」（.pickup-empty）が出ている
+   ・食札：「ありません」（#label-empty）が出ている
+   本物（1.0）では 帯と同じく --trial-steps を none にすると出ない */
+.empty-guide { display: none; background: var(--accent-soft, #fff); }
+body:has(#order-list > li:only-child:not([data-status])) .empty-guide,
+body:has(.pickup-empty) .empty-guide,
+body:has(#label-empty:not([hidden])) .empty-guide { display: var(--trial-steps); }
+@media print { .trial-steps, .empty-guide { display: none !important; } }
+
+/* 🆚 比べる案の帯（カード177・試作だけ）。a.trial-steps.compare-back：「🆚 比べる案：〇〇」「◀ 比べる案の一覧へ」と、下に 比べるときの問い（173番） */
+.compare-back { margin-top: var(--sp-2); border-radius: var(--radius); }
+.compare-back-q { flex: 1 1 100%; font-weight: 700; color: var(--accent-dark); }
+
+/* いちばん上（オレンジの帯） */
+.site-header {
+  max-width: calc(var(--page-max) - 40px);
+  margin: 10px 20px 4px;
+  padding: 16px 20px;
+  color: var(--accent-text);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+@media (min-width: 1220px) { .site-header { margin: 10px auto 4px; } }
+.site-title { margin: 0; font-size: var(--fs-xl); }
+.site-lead { margin: 4px 0 0; font-size: var(--fs-s); opacity: .95; }
+
+/* 先週の人気 No.1〜3（小さく横にならべる・自動でスライドしない） */
+.popular {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 10px 20px 2px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.popular-title { flex: 0 0 auto; margin: 0; font-size: var(--fs-s); color: var(--accent-dark); }
+.popular-list {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 2px 2px 6px;
+  list-style: none;
+  overflow-x: auto;
+}
+.popular-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 14px 4px 4px;
+  font: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.popular-item:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.rank {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  color: #fff;
+  border-radius: 50%;
+}
+.rank-1 { background: #e0a400; }  /* 金 */
+.rank-2 { background: #9aa3ad; }  /* 銀 */
+.rank-3 { background: #b4703c; }  /* 銅 */
+.popular-thumb {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: var(--fs-l);
+  border-radius: 50%;
+  overflow: hidden;
+}
+.popular-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.popular-name { font-size: var(--fs-s); font-weight: bold; }
+
+/* 予約する日（今日から2週間）：横にならべて、入りきらないときは横にスクロール */
+.dates {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 8px 20px 4px;
+}
+.dates-title { margin: 0 0 10px; font-size: var(--fs-m); font-weight: bold; }
+.date-list {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scroll-snap-type: x proximity;
+}
+.date {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 88px;               /* カード46：大きく（前は 64px） */
+  min-height: 84px;          /* 指で押しやすい大きさ（前は 64px） */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 0;
+  font: inherit;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.date-md { font-size: var(--fs-l); font-weight: bold; line-height: 1.2; }
+.date-sub { font-size: var(--fs-s); }
+.date.is-sat .date-sub { color: var(--sat); }
+.date.is-sun .date-sub { color: var(--sun); }
+.date:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* 選んだ日 */
+.date.is-selected {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.date.is-selected .date-sub { color: var(--accent-text); }
+/* 行事の日（灰色・押せない） */
+.date.is-event {
+  color: var(--gray-3);
+  background: var(--gray-2);
+  border-color: var(--gray-2);
+  cursor: not-allowed;
+}
+.date.is-event .date-sub { color: #7a7a7a; font-weight: bold; }
+
+/* 見出しと検索欄のならび：スクロールしても上に残る */
+.tabbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 10px 20px;
+  background: var(--bg);
+  border-bottom: 2px solid var(--line);
+}
+/* 見出し（すべて・弁当・丼・カレー・麺・サイド） */
+.tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;          /* はばが足りないときは横にスクロール */
+}
+.tab {
+  appearance: none;
+  flex: 1 0 auto;
+  min-width: 84px;
+  max-width: 200px;
+  min-height: 56px;          /* 指で押しやすい高さ（48px 以上） */
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+/* 検索欄（さがす動きは ⚙️プログラム） */
+.search {
+  position: relative;
+  flex: 0 0 230px;
+}
+.search-label {              /* 画面には見せないが、読み上げでは読まれる */
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--fs-m);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px 0 42px;
+  font: inherit;
+  font-size: var(--fs-m);
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.search-input:focus { outline: none; border-color: var(--accent); }
+.tab.is-active {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.tab:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* メニューの並び：iPad 縦向きは3列・横向きは4列 */
+.menu {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);   /* iPad 縦向き：3列 */
+  gap: 20px;
+}
+
+/* 1品のカード（外わく）。中に「写真ボタン」「個数」「−」が入る */
+.item {
+  position: relative;        /* 「個数」「−」をカードの角に置くため */
+  background: var(--card);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform .1s, box-shadow .15s, border-color .15s;
+}
+@media (hover: hover) and (pointer: fine) { .item:hover { transform: translateY(-2px); box-shadow: var(--shadow-1); } }   /* カード358：タッチでは 浮かせない */
+/* 1つ以上えらんだカード（⚙️プログラム が is-picked を付ける） */
+.item.is-picked { border-color: var(--accent); }
+
+/* 写真と名前・値段（押すと1つ増える＝動きは ⚙️プログラム） */
+.item-add {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  /* 長押ししても iPad で文字が選ばれない・コピーのメニューが出ない */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.item-add img { -webkit-user-drag: none; pointer-events: none; }
+.item-add:active { transform: scale(.97); }
+.item-add:focus-visible { outline: 4px solid var(--focus); outline-offset: -4px; }
+
+/* 個数（写真の右上の丸） */
+.qty {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--sub);
+  background: rgba(255, 255, 255, .92);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  pointer-events: none;      /* 丸の上を押しても写真を押したことになる */
+}
+.item.is-picked .qty {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* 量のボタン（カード232・⚙️プログラム が いちばん少しだけ。きちんとした見た目は 🎨デザイン）
+   写真ボタンの下の 1行。押す所は 44px 以上。ボタンが ある カード（has-size-buttons）は「−」を その行の上に */
+.size-buttons {
+  display: flex;
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+.size-btn {
+  appearance: none;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: var(--fs-s, 15px);
+  font-weight: bold;
+  color: var(--text);
+  background: var(--gray-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.size-btn:active { transform: scale(.96); }
+.size-btn:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.item.has-size-buttons .minus { bottom: 64px; }
+.cart-size-text { font-size: var(--fs-s, 15px); color: var(--sub); white-space: nowrap; }
+
+/* おいしそう ♡（カード233・⚙️プログラム が いちばん少しだけ。見た目は 🎨デザイン）。写真の 左上 */
+.like {
+  appearance: none;
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: var(--fs-m, 18px);
+  font-weight: bold;
+  color: #d23a5a;
+  background: rgba(255, 255, 255, .92);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.like[aria-pressed="true"] { border-color: #d23a5a; }
+.like:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* 📦 作れる数（カード237・⚙️プログラム が いちばん少しだけ。事務室は 事務室.css の 上限の表の見た目）→ 🎨デザイン */
+.make-limits { overflow-x: auto; }
+.make-limits .limit-table { border-collapse: collapse; width: 100%; background: var(--card); }
+.make-limits .limit-table th, .make-limits .limit-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.make-limits .limit-table td.num { text-align: center; font-weight: bold; }
+.make-limits .limit-input { width: 5.5em; min-height: 44px; font: inherit; font-size: var(--fs-m); text-align: right; }
+.make-limits .limit-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+/* カード307：まとめの上限（カレー3種で 合わせて6食 など）。見た目は いちばん少しだけ（→ 🎨デザイン） */
+.make-limits .group-row th { white-space: normal; }
+/* カード308：🐔 とり天なし（見た目は いちばん少しだけ → 🎨デザイン） */
+.make-limits .set-stop { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+.make-limits .set-stop-btn { min-height: 48px; padding: 0 20px; font: inherit; font-weight: bold; color: #fff; background: var(--danger); border: none; border-radius: var(--radius); cursor: pointer; }
+.make-limits .set-stop-btn.is-back { background: var(--success); }
+.make-limits .set-stop-btn[hidden], .make-limits .set-stop-confirm[hidden] { display: none; }
+/* カード325：iPad たて（〜1023px）で「作れる数」の表が 横に はみ出さないように（事務室・弁当屋さん）
+   品の名前は 2行に 折りかえす・入れるマスを 少し 細く・「売り切れにする」は 2行で 細く */
+@media (max-width: 1023px) {
+  .make-limits .limit-table th, .make-limits .limit-table td { padding: 8px 6px; }
+  .make-limits .limit-table tbody th { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  .make-limits .limit-table tbody th button { white-space: nowrap; overflow-wrap: normal; }   /* 「まとめをやめる」は 1字ずつ 折りかえさない */
+  .make-limits .limit-input { width: 4.2em; padding: 0 6px; }
+  .make-limits .office-stop { width: calc(5em + 28px); padding: 4px 10px; font-size: var(--fs-s); line-height: 1.25; white-space: normal; }
+}
+/* iPhone（〜599px）：見出しも 2行に・「個」の字は 出さない（見出しに「数」と ある）・マスと ボタンを もう少し 細く */
+@media (max-width: 599px) {
+  .make-limits .limit-table th, .make-limits .limit-table td { padding: 6px 4px; }
+  .make-limits .limit-table thead th { white-space: normal; line-height: 1.3; }
+  .make-limits .limit-table td:has(> .limit-input) { font-size: 0; }
+  .make-limits .limit-input { width: 3.4em; font-size: var(--fs-s); }
+  /* 列の はばを 決める（数 44px・いつもの数／この日だけ 60px・売り切れ 72px。のこりが 品の名前） */
+  .make-limits .limit-table { table-layout: fixed; }
+  .make-limits .limit-table thead th:nth-child(2) { width: 44px; }
+  .make-limits .limit-table thead th:nth-child(3), .make-limits .limit-table thead th:nth-child(4) { width: 60px; }
+  .make-limits .limit-table thead th:nth-child(5) { width: 76px; }
+  .make-limits .limit-input { width: 52px; padding: 0 4px; }
+  .make-limits .office-stop { width: 68px; padding: 4px; font-size: var(--fs-xs); }
+}
+.make-limits .set-stop-confirm { flex: 1 1 100%; padding: 12px; background: #fde8e6; color: #8a1c12; border-radius: var(--radius); }
+.make-limits .set-stop-confirm p { margin: 0 0 8px; font-weight: bold; }
+.make-limits .set-stop-yes, .make-limits .set-stop-no { min-height: 44px; margin-right: 12px; padding: 0 16px; font: inherit; font-weight: bold; border-radius: var(--radius); cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+.make-limits .set-stop-yes { background: var(--danger); color: #fff; border: none; }
+.make-limits .set-stop-status { flex: 1 1 100%; margin: 0; font-weight: bold; }
+.make-limits .set-stop-status:empty { display: none; }
+.make-limits .set-stop-edit { flex: 1 1 100%; }
+.make-limits .set-stop-edit summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.make-limits .set-stop-edit[open] { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.make-limits .group-label { font-size: var(--fs-s); color: var(--sub); }
+.make-limits .group-remove { min-height: 44px; margin-left: 8px; padding: 0 12px; font: inherit; font-size: var(--fs-s); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.make-limits .group-new { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; padding: 12px; border: 1px dashed var(--line); border-radius: var(--radius); }
+.make-limits .group-new-title { font-weight: bold; }
+.make-limits .group-new-items { min-width: 14em; font: inherit; font-size: var(--fs-s); }
+.make-limits .limit-save { min-height: 48px; padding: 0 20px; font: inherit; font-weight: bold; color: #fff; background: var(--accent); border: none; border-radius: var(--radius); cursor: pointer; }
+/* 注文の前の 注意事項（カード247・⚙️プログラム が いちばん少しだけ。見た目は 🎨デザイン） */
+.notice-dialog { max-width: 560px; width: calc(100% - 32px); padding: 20px 24px; border: none; border-radius: var(--radius); box-shadow: var(--shadow-2, 0 8px 24px rgba(0,0,0,.2)); }
+.notice-dialog::backdrop { background: rgba(0, 0, 0, .4); }
+.notice-title { margin: 0 0 8px; font-size: var(--fs-l, 22px); }
+.notice-why { margin: 0 0 8px; font-weight: bold; color: #8a4b00; }
+.notice-list { margin: 0 0 12px; padding-left: 1.2em; line-height: 1.7; }
+.notice-check, .notice-hide { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: bold; cursor: pointer; }
+.notice-check input, .notice-hide input { width: 24px; height: 24px; }
+.notice-hide { font-weight: normal; color: var(--sub); }
+.notice-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 12px; }
+.notice-back, .notice-ok { min-height: 48px; padding: 0 20px; font: inherit; font-weight: bold; border-radius: var(--radius); cursor: pointer; }
+.notice-back { background: var(--card); border: 2px solid var(--line); }
+.notice-ok { color: #fff; background: var(--accent); border: none; }
+.notice-ok:disabled { opacity: .4; cursor: not-allowed; }
+
+/* カートに 足した行を 一瞬 光らせる（カード254・⚙️プログラム が いちばん少しだけ） */
+.cart-list li.is-added { animation: cart-added .8s ease-out; }
+@keyframes cart-added { from { background: #ffe2b8; } to { background: transparent; } }
+.cart-empty { font-size: var(--fs-s); }
+
+/* 減らすボタン（小さめ。値段の右に置く） */
+.minus {
+  appearance: none;
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  line-height: 1;
+  color: var(--sub);
+  background: var(--gray-1);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.minus:hover { background: #e9e9e9; }
+.minus:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* 写真（今は色の四角＋絵文字。本物の写真に変えるときは <img> を入れる） */
+.photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  font-size: 72px;
+}
+.photo { overflow: hidden; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.p-melon img { object-position: center bottom; }  /* パンが見える位置に合わせる */
+
+.info { display: block; padding: 10px 54px 14px 14px; }  /* 右は「−」の場所をあける */
+.name { display: block; font-size: var(--fs-l); font-weight: bold; }   /* カード78：18px → 20px */
+.price { display: block; margin-top: 2px; font-size: var(--fs-l); font-weight: 700; color: var(--accent-dark); letter-spacing: .02em; }
+
+/* 写真がわりの色 */
+.p-mix         { background: #f3d39a; }
+.p-karaage     { background: #f6c28b; }
+.p-oyakodon    { background: #f7e1a8; }
+.p-katsudon    { background: #e8c48f; }
+.p-katsucurry  { background: #e8b56a; }
+.p-yasaicurry  { background: #f0c879; }
+.p-udon        { background: #e9e2cf; }
+.p-soba        { background: #c9b79c; }
+.p-karaageonly { background: #f2b880; }
+.p-onigiri     { background: #cfe0c8; }
+
+.site-footer { max-width: var(--page-max); margin: 0 auto; padding: 8px 20px 32px; }
+.note { margin: 0; font-size: var(--fs-xs); color: var(--sub); }
+
+/* スマホ：2列で、写真を大きめに */
+@media (max-width: 599px) {
+  .menu { grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
+  .photo { font-size: 56px; }
+  .info { padding: 8px 46px 12px 10px; }
+  .minus { width: 32px; height: 32px; right: 8px; bottom: 10px; font-size: var(--fs-l); }
+  .qty { min-width: 36px; height: 36px; font-size: var(--fs-m); }
+  .name { font-size: var(--fs-s); }
+  .price { font-size: var(--fs-m); }
+  .tab { font-size: var(--fs-s); }
+}
+
+/* iPad 横向き（はば 1180px）：4列 */
+@media (min-width: 1024px) {
+  .menu { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ===== カート欄（カード17） =====
+   縦向き：画面の下にずっと出ているバー（品数と合計・「注文へ」）
+   横向き：画面の右にずっと出ている欄（入れた品の一覧・合計・「注文へ」） */
+:root { --cart-w: 300px; --cart-bar-h: 76px; }
+
+.cart {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--cart-bar-h);
+  padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 3px solid var(--accent);
+  box-shadow: var(--shadow-2-up);
+}
+.cart-title { margin: 0; font-size: var(--fs-m); color: var(--accent-dark); white-space: nowrap; }
+.cart-list, .cart-empty { display: none; }   /* 縦向きのバーでは一覧を出さない */
+.cart-sum {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0;
+}
+.cart-count { font-size: var(--fs-m); font-weight: bold; }
+.cart-price { font-size: var(--fs-l); font-weight: 700; color: var(--accent-dark); }
+.cart-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  min-height: 56px;
+  padding: 0 24px;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--accent-text);
+  text-decoration: none;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow);
+}
+.cart-go:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* app.js が hidden を付けたとき（カートのバーで確定する形）は、上の display に負けずに かくす（カード149） */
+.cart-go[hidden] { display: none; }
+
+/* バーにかくれないよう、ページの下をあけておく */
+body { padding-bottom: calc(var(--cart-bar-h) + 16px); }
+
+/* 「〇〇をカートに入れました」のお知らせ（カートの上に小さく出る） */
+.toast {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(var(--cart-bar-h) + 16px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 20px;
+  font-size: var(--fs-s);
+  font-weight: bold;
+  color: #fff;
+  background: rgba(40, 30, 20, .88);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.toast[hidden] { display: none; }
+
+/* iPad 横向き：カートを右にずっと出す */
+@media (min-width: 1024px) {
+  body { padding-bottom: 0; padding-right: var(--cart-w); }
+  .menu { grid-template-columns: repeat(3, 1fr); }   /* カートの分せまくなるので3列 */
+  .cart {
+    top: 0;
+    left: auto;
+    width: var(--cart-w);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+    border-top: none;
+    border-left: 3px solid var(--accent);
+    box-shadow: var(--shadow-1);
+  }
+  .cart-title { font-size: var(--fs-l); }
+  .cart-list {
+    display: block;
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+  }
+  .cart-list li {            /* 1品の行：名前 … 個数・金額 */
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 0;
+    font-size: var(--fs-s);
+    border-bottom: 1px dashed var(--line);
+  }
+  .cart-empty { display: block; flex: 1; margin: 0; color: var(--sub); font-size: var(--fs-s); }
+  .cart-list:not(:empty) + .cart-empty { display: none; }   /* 何か入ったら説明は消える */
+  .cart-sum {
+    flex: 0 0 auto;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 2px solid var(--line);
+  }
+  .cart-price { font-size: var(--fs-xl); }
+  .cart-go { width: 100%; }
+  .toast { bottom: 24px; left: calc(50% - var(--cart-w) / 2); }
+}
+
+/* ===== 注文ボタンまわり（カード21） =====
+   カート欄の「注文へ」を押すと、ここ（order-box）に来る */
+.order,
+.history {
+  max-width: calc(var(--page-max) - 40px);
+  margin: 8px 20px 16px;
+  padding: 20px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+@media (min-width: 1220px) { .order, .history { margin-left: auto; margin-right: auto; } }
+
+.order {
+  text-align: center;
+  border: 3px solid var(--accent);
+  scroll-margin-top: 100px;   /* 「注文へ」で来たとき、上に固定した見出しにかくれないように */
+}
+.order-title { margin: 0; font-size: var(--fs-l); color: var(--accent-dark); }
+.order-hint { margin: 4px 0 16px; font-size: var(--fs-s); color: var(--sub); }
+
+/* 注文するボタン：大きく、オレンジで目立たせる */
+.order-submit {
+  appearance: none;
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  min-height: 72px;
+  margin: 0 auto;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--accent-text);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border: none;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  transition: transform .1s, box-shadow .15s;
+}
+.order-submit:hover { box-shadow: var(--shadow-1); }
+.order-submit:active { transform: scale(.97); }
+.order-submit:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+.order-submit:disabled { background: #d9d0c7; box-shadow: none; cursor: not-allowed; }
+
+/* 注文のお知らせ（「〇月〇日の注文ができました」など）。からのときは出さない */
+.order-message {
+  max-width: 520px;
+  margin: 14px auto 0;
+  padding: 12px 16px;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+.order-message:empty { display: none; }
+
+/* 注文したもの */
+.history-title { margin: 0 0 8px; font-size: var(--fs-l); color: var(--accent-dark); }
+.history-list { margin: 0; padding: 0; list-style: none; }
+.history-list li {
+  padding: 12px 4px 12px 32px;
+  font-size: var(--fs-s);
+  line-height: 1.6;
+  border-bottom: 1px dashed var(--line);
+  position: relative;
+}
+.history-list li::before {          /* 行の頭の小さなレシートの印 */
+  content: "🧾";
+  position: absolute;
+  left: 2px;
+  top: 12px;
+}
+.history-list li:last-child { border-bottom: none; }
+
+/* 注文の行：文・状態の札・「取り消す」を横に並べる（せまいときは折り返す） */
+.history-list li[data-status] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.history-text { flex: 1 1 320px; }
+
+/* 状態の札（名前は仮。⚙️プログラム が li の data-status に同じ文字を入れる） */
+.history-status {
+  display: inline-block;
+  padding: 2px 12px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  line-height: 1.8;
+  white-space: nowrap;
+  border-radius: var(--radius-pill);
+  color: var(--accent-dark);              /* 未払い：うすいオレンジ */
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+}
+li[data-status="支払済"] .history-status {
+  color: var(--status-paid);
+  background: var(--status-paid-soft);
+  border-color: var(--status-paid);
+}
+li[data-status="受け取り済"] .history-status,
+li[data-status="取り消し"] .history-status {
+  color: var(--sub);
+  background: var(--gray-1);
+  border-color: var(--gray-2);
+}
+
+/* 取り消した注文：うすく、文に線を引く */
+li[data-status="取り消し"] { opacity: .6; }
+li[data-status="取り消し"] .history-text { text-decoration: line-through; }
+
+/* 「取り消す」：注文するボタンより目立たない、小さめのボタン */
+.history-cancel {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: var(--fs-s);
+  color: var(--sub);
+  background: var(--card);
+  border: 2px solid #d6d6d6;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.history-cancel:hover { border-color: var(--sub); }
+.history-cancel:active { transform: scale(.97); }
+/* カード322：取り消しの 確かめ・5秒の もどす（見た目は いちばん少しだけ → 🎨デザイン） */
+.history-cancel-ask, .history-cancel-wait { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; padding: 6px 10px; border-radius: 10px; background: #fde8e6; color: #8a1c12; font-weight: bold; }
+.history-cancel-yes { color: #fff; background: #b3261e; border-color: #b3261e; }
+.history-cancel-no, .history-cancel-undo { min-height: 44px; padding: 0 14px; font: inherit; font-weight: bold; color: var(--text); background: var(--card); border: 2px solid var(--line); border-radius: 22px; cursor: pointer; }
+.history-cancel:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* 長押しで出る「いくつ？」の窓（動きは ⚙️プログラム・カード18） */
+.qty-dialog {
+  width: min(560px, calc(100vw - 40px));
+  padding: 28px 24px 24px;
+  border: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+  text-align: center;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.qty-dialog[open] { margin: auto; }           /* 画面のまん中に出す */
+.qty-dialog::backdrop { background: rgba(43, 25, 10, .55); }
+.qty-dialog p {
+  margin: 0 0 20px;
+  font-size: var(--fs-l);
+  font-weight: bold;
+}
+#qty-dialog-name { color: var(--accent-dark); }
+.qty-choices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.qty-choice {
+  appearance: none;
+  min-height: 72px;
+  font: inherit;
+  font-size: var(--fs-xl);
+  font-weight: bold;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: 3px solid var(--accent-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qty-choice:active { transform: scale(.97); }
+.qty-choice:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* いまの数（⚙️プログラム が is-current を付ける） */
+.qty-choice.is-current {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent-dark);
+}
+.qty-dialog-close {
+  appearance: none;
+  width: 100%;
+  min-height: 56px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--sub);
+  background: var(--gray-1);
+  border: 2px solid var(--gray-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.qty-dialog-close:active { transform: scale(.97); }
+
+/* ===== 量を選ぶ窓（カード61） =====
+   写真を押すと出る「〇〇の量は？」。小盛り・普通・大盛りの3つの大きなボタンと「やめる」
+   ごはんの絵（🍚）の大きさで、量のちがいが一目で分かるようにした（開け閉めとカートに入れる動きは ⚙️プログラム・カード62） */
+.size-dialog {
+  width: min(640px, calc(100vw - 40px));
+  padding: 28px 24px 24px;
+  border: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+  text-align: center;
+}
+.size-dialog[open] { margin: auto; }           /* 画面のまん中に出す */
+.size-dialog::backdrop { background: rgba(43, 25, 10, .55); }
+.size-dialog-title { margin: 0 0 20px; font-size: var(--fs-l); font-weight: bold; }
+#size-dialog-name { color: var(--accent-dark); }
+.size-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.size-choice {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 132px;           /* 72px 以上。絵と文字が入る高さ */
+  padding: 12px 4px;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: 3px solid var(--accent-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.size-choice:active { transform: scale(.97); background: var(--accent); color: var(--accent-text); }
+.size-choice:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.size-pic { line-height: 1; }                  /* ごはんの絵。量に合わせて大きさを変える */
+#size-small .size-pic { font-size: var(--fs-xl); }
+#size-normal .size-pic { font-size: 44px; }
+#size-large .size-pic { font-size: 60px; }
+/* 「普通」は、いちばんよく選ばれる量なので、わくを付けて目立たせる */
+#size-normal { border-color: var(--accent); background: #fff; }
+.size-cancel {
+  appearance: none;
+  width: 100%;
+  min-height: 56px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--sub);
+  background: var(--gray-1);
+  border: 2px solid var(--gray-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.size-cancel:active { transform: scale(.97); }
+
+/* 「大盛り」などの小さな札（カートの行・確認の窓・注文したもの で品の名前のすぐ後ろに付ける）
+   普通のときは付けない。<span class="size-label" data-size="large">大盛り</span> */
+.size-label {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 8px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  line-height: 1.6;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+.size-label[data-size="large"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+
+/* ===== 売り切れ・のこり少ない（カード35） =====
+   ⚙️プログラム（カード34）が、カード（item-〇〇）に あと何個（data-left）を付け、0 になったら is-soldout と「売り切れ」の札（soldout-label）を出す */
+.item.is-soldout { background: var(--gray-1); box-shadow: none; }
+.item.is-soldout:hover { transform: none; box-shadow: none; }
+.item.is-soldout .photo { filter: grayscale(1); opacity: .45; }       /* 写真を灰色に */
+.item.is-soldout .name,
+.item.is-soldout .price { color: var(--gray-3); }
+.item.is-soldout .qty { display: none; }
+.item-add:disabled { cursor: not-allowed; }
+.item-add:disabled:active { transform: none; }
+
+/* 写真の上に「売り切れ」の札 */
+.soldout-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 4 / 3;        /* 写真と同じ大きさ */
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: #fff;
+}
+.soldout-label::before {      /* 文字のうしろの帯 */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 56px;
+  transform: translateY(-50%) rotate(-8deg);
+  background: rgba(70, 70, 70, .85);
+  z-index: -1;
+}
+.soldout-label { z-index: 1; isolation: isolate; }
+.soldout-label[hidden] { display: none; }
+
+/* のこり3個以下：写真の左上に「のこり〇個」の小さな札（data-left が 1〜3 のとき） */
+.item[data-left="1"]::after,
+.item[data-left="2"]::after,
+.item[data-left="3"]::after {
+  content: "のこり " attr(data-left) "個";
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 12px;
+  font-size: var(--fs-s);
+  font-weight: bold;
+  line-height: 1.8;
+  color: #fff;
+  background: var(--danger);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+}
+
+/* 注文の確認の窓（カード38）。画面のまん中に出す。色はそのページの --accent（お弁当＝オレンジ・パン＝茶色）
+   中身と開け閉めは ⚙️プログラム（カード39） */
+.confirm-dialog {
+  width: min(600px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  padding: 24px;
+  color: var(--text);
+  background: var(--card);
+  border: 4px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+}
+.confirm-dialog[open] { margin: auto; display: flex; flex-direction: column; }
+.confirm-dialog::backdrop { background: rgba(43, 25, 10, .55); }
+.confirm-title { margin: 0; font-size: var(--fs-l); text-align: center; }
+.confirm-date {
+  margin: 8px auto 16px;
+  padding: 4px 16px;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--accent-dark, var(--accent));
+  background: var(--accent-soft, #f6eee4);
+  border-radius: var(--radius-pill);
+}
+/* 品の一覧（多いときは この中だけスクロール。ボタンはいつも見える） */
+.confirm-list { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+.confirm-shop + .confirm-shop { margin-top: 16px; }
+.confirm-shop h3 { margin: 0 0 6px; font-size: var(--fs-m); color: var(--accent); }
+.confirm-shop[data-shop="pan"] h3 { color: #9a6233; }
+.confirm-shop ul { margin: 0; padding: 0; list-style: none; }
+.confirm-shop li,
+.confirm-subtotal,
+.confirm-sum {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.confirm-shop li { padding: 10px 4px; font-size: var(--fs-m); border-bottom: 1px dashed var(--line); }
+.confirm-subtotal { margin: 6px 0 0; padding: 0 4px; font-size: var(--fs-s); color: var(--sub); }
+.confirm-sum {
+  margin: 16px 0 20px;
+  padding: 12px 4px 0;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  border-top: 3px double var(--accent);
+}
+.confirm-total { color: var(--accent); }
+/* 2つのボタン：右に大きな「注文する」、左に「もどる」 */
+.confirm-actions { display: flex; gap: 12px; }
+.confirm-back,
+.confirm-ok {
+  appearance: none;
+  min-height: 64px;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: bold;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.confirm-back {
+  flex: 1;
+  color: var(--sub);
+  background: var(--gray-1);
+  border: 2px solid var(--gray-2);
+}
+.confirm-ok {
+  flex: 2;
+  color: var(--accent-text, #fff);
+  background: var(--accent);
+  border: none;
+  box-shadow: var(--shadow);
+}
+.confirm-ok:disabled { opacity: .5; cursor: default; }  /* 「3秒見てから」の案のとき（カード39） */
+.confirm-back:active, .confirm-ok:active { transform: scale(.97); }
+.confirm-back:focus-visible, .confirm-ok:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.shop-pan .confirm-date { color: #7a4a22; background: #f1e4cf; }  /* パンの画面では日付の札も茶色に */
+/* ===== カートの中身の一覧（カード40） =====
+   縦向きのバー：「🛒 カート ▲」（cart-toggle）を押すと、入れた品の一覧が下から出る（order-total に is-open）
+   横向きの欄：一覧はいつも見えているので、切りかえボタンは出さない
+   各行の右に、小さな「−」（cart-minus）と「×（全部消す）」（cart-remove）。動きは ⚙️プログラム（カード41） */
+.cart-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--accent-dark, var(--accent));
+  background: var(--accent-soft, #f3ece2);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cart-toggle::after { content: "▲"; font-size: var(--fs-xs); }
+.cart.is-open .cart-toggle::after { content: "▼"; }
+.cart-toggle:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+#order-total.cart > .cart-title { display: none; }   /* バーでは切りかえボタンが見出しの代わり */
+
+/* 下から出る一覧（縦向き） */
+#order-total.cart.is-open .cart-list,
+#order-total.cart.is-open .cart-list:empty + .cart-empty {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 8px 20px 12px;
+  list-style: none;
+  background: var(--card);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius) 20px 0 0;
+  box-shadow: var(--shadow-2-up);
+  animation: cart-slide-up .2s ease-out;
+}
+#order-total.cart.is-open .cart-list:empty { display: none; }
+#order-total.cart.is-open .cart-list:empty + .cart-empty { padding: 20px; color: var(--sub); }
+@keyframes cart-slide-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 1品の行：名前 ×個数 … 金額・「−」・「×」 */
+.cart-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: var(--fs-s);
+  border-bottom: 1px dashed var(--line);
+}
+.cart-list li:last-child { border-bottom: none; }
+.cart-list li > span:first-child { flex: 1; min-width: 0; }
+.cart-list li > span:nth-child(2) { font-weight: bold; white-space: nowrap; }
+.cart-minus {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-l);
+  line-height: 1;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.cart-minus { color: var(--accent-dark, var(--accent)); background: var(--card); border: 2px solid var(--line); }
+.cart-minus:active { transform: scale(.97); }
+.cart-minus:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+.cart-remove { font-size: var(--fs-l); color: var(--sub); background: var(--gray-1); border: 2px solid var(--gray-2); }
+.cart-minus:active, .cart-remove:active { transform: scale(.97); }
+.cart-minus:focus-visible, .cart-remove:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+/* ===== カートの行をスワイプで消す（カード64） =====
+   行（cart-list の li）を指で左にずらすと、右に赤い「けす」が見える。
+   ・ずらしている間：li に is-swiping を付け、ずれる量を --swipe-x（例：-120px）で渡す（指についてくるように、動きをなめらかにする効果は止める）
+   ・--swipe-x を渡さずに is-swiping だけ付けると、見本として 96px ずれた形になる
+   ・指をはなして元にもどすときは is-swiping を外すだけ（すっと もどる）。消す動きは ⚙️プログラム（カード65）
+   「×」（cart-remove）は カード267 で もどした（1回で消す・マウスでは スワイプしないので）。「−」（cart-minus）も 残す */
+.cart-list li {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;               /* たてのスクロールはそのまま。横の動きは ⚙️プログラム が受け取る */
+  --cart-row-bg: var(--card);
+}
+/* 行の後ろにある赤い「けす」（ずらすと見えてくる） */
+.cart-list li::after {
+  content: "けす";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 50%;
+  padding-right: 20px;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: #fff;
+  background: var(--danger);
+}
+/* 行の白い面（中身といっしょにずれて、後ろの赤をかくす） */
+.cart-list li::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--cart-row-bg);
+}
+.cart-list li::before,
+.cart-list li > * {
+  transform: translateX(0);
+  transition: transform .2s ease-out;
+}
+.cart-list li > * { position: relative; z-index: 2; }
+.cart-list li.is-swiping::before,
+.cart-list li.is-swiping > * {
+  transform: translateX(var(--swipe-x, -96px));
+  transition: none;
+}
+
+/* 横向き：右の欄では一覧をいつも出す（切りかえボタンは出さない） */
+@media (min-width: 1024px) {
+  .cart-toggle { display: none; }
+  #order-total.cart > .cart-title { display: block; }
+  #order-total.cart .cart-list,
+  #order-total.cart.is-open .cart-list {
+    display: block;
+    position: static;
+    max-height: none;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  #order-total.cart.is-open .cart-list:empty + .cart-empty {
+    position: static; padding: 0; background: none; border: none; box-shadow: none; animation: none;
+  }
+}
+
+/* ===== 長押しで1個入る形の見た目（カード48・【案】） =====
+   使い方（動きは ⚙️プログラム・カード49）：
+   ・カード（item-〇〇）の中に、案A なら <span class="hold-ring" aria-hidden="true"></span>、
+     案B なら <span class="hold-fill" aria-hidden="true"></span> を1つ入れておく
+   ・押しているあいだ、カードに is-holding を付ける → 輪（または色）が --hold-ms かけて いっぱいになる
+   ・いっぱいになって1個入ったら、is-holding を外して is-held を少しだけ付ける →「+1」が出る
+   ・時間は --hold-ms（いまは 0.6秒）。app.js の ADD_MODE といっしょに変えられる */
+@property --hold-p { syntax: "<number>"; inherits: false; initial-value: 0; }
+:root { --hold-ms: .6s; }
+
+/* 案A：写真のまん中に、時計のように色がまわる輪 */
+.hold-ring,
+.hold-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 4 / 3;          /* 写真と同じ大きさ */
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity .1s;
+}
+.hold-ring::before,
+.hold-ring::after { grid-area: 1 / 1; }
+.hold-ring::before {
+  content: "";
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background:
+    conic-gradient(var(--accent) calc(var(--hold-p) * 1%), rgba(255, 255, 255, .7) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 13px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 14px), #000 calc(100% - 13px));
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .25));
+}
+.item.is-holding .hold-ring,
+.item.is-held .hold-ring { opacity: 1; }
+.item.is-holding .hold-ring::before { animation: hold-turn var(--hold-ms) linear forwards; }
+@keyframes hold-turn { from { --hold-p: 0; } to { --hold-p: 100; } }
+/* 入ったとき：輪が緑になって「+1」 */
+.item.is-held .hold-ring::before { --hold-p: 100; background: var(--success); }
+.item.is-held .hold-ring::after {
+  content: "+1";
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+  animation: hold-pop .35s ease-out;
+}
+@keyframes hold-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 案B：写真の下から、オレンジの色がたまっていく */
+.hold-fill { overflow: hidden; place-items: end stretch; }
+.hold-fill::before {
+  content: "";
+  height: 100%;
+  transform: scaleY(0);          /* カード109：height ではなく transform で のばす（カクカクしない） */
+  transform-origin: bottom;
+  background: rgba(242, 107, 29, .5);
+  border-top: 4px solid var(--accent);
+}
+.item.is-holding .hold-fill,
+.item.is-held .hold-fill { opacity: 1; }
+.item.is-holding .hold-fill::before { animation: hold-rise var(--hold-ms) linear forwards; }
+@keyframes hold-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.item.is-held .hold-fill::before { transform: none; background: rgba(46, 125, 79, .55); border-top-color: var(--success); }
+.item.is-held .hold-fill::after {
+  content: "+1";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+  animation: hold-pop .35s ease-out;
+}
+
+/* ===== 控え（カード53） =====
+   「注文したもの」の各行の頭に、大きな No.〇（history-no）。押すと控えの窓（receipt-dialog）が出る想定
+   （押せるように ⚙️プログラム が <button class="history-no"> にしてもよい。span でも button でも同じ見た目） */
+.history-list li[data-status] { padding-left: 4px; }
+.history-list li[data-status]::before { content: none; }   /* 番号が大きく出るので、レシートの印は消す */
+.history-no {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 104px;
+  min-height: 56px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--text);
+  background: #fff;
+  border: 3px solid var(--text);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+button.history-no::after { content: "🔍"; margin-left: 6px; font-size: var(--fs-s); }   /* 押すと大きくなる しるし */
+.history-no:active { transform: scale(.97); }
+.history-no:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+li[data-status="取り消し"] .history-no { color: var(--gray-3); border-color: var(--gray-2); }
+
+/* 控えの窓：まん中に大きく */
+.receipt-dialog {
+  width: min(480px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  padding: 28px 24px 24px;
+  text-align: center;
+  color: var(--text);
+  background: #fff;
+  border: none;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+}
+.receipt-dialog[open] { margin: auto; }
+.receipt-dialog::backdrop { background: rgba(20, 20, 20, .6); }
+.receipt-title { margin: 0; font-size: var(--fs-l); font-weight: bold; }
+.receipt-info { margin: 6px 0 0; font-size: var(--fs-m); color: var(--sub); }
+.receipt-no {
+  margin: 12px 0;
+  font-size: 88px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: .02em;
+}
+.receipt-qr {
+  display: grid;
+  place-items: center;
+  width: 220px;
+  height: 220px;
+  margin: 0 auto;
+  font-size: var(--fs-s);
+  color: var(--sub);
+  background: #fff;
+  border: 3px dashed var(--gray-2);
+  border-radius: var(--radius);
+}
+.receipt-qr canvas, .receipt-qr img, .receipt-qr svg { width: 100%; height: 100%; }  /* QR が入ったら箱いっぱい */
+.receipt-qr:not(:empty):has(canvas, img, svg) { border-style: solid; border-color: #fff; }
+.receipt-items { margin: 14px 0 20px; font-size: var(--fs-s); }
+.receipt-close {
+  appearance: none;
+  width: 100%;
+  min-height: 60px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--sub);
+  background: var(--gray-1);
+  border: 2px solid var(--gray-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.receipt-close:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* ===== 星の平均と、みんなの感想の窓（カード66） =====
+   カードの値段の右（「−」の左）に、小さな「★4.5（4件）」のボタン（stars-〇〇）。押すと感想の窓（review-dialog）が出る
+   感想が無い品は is-empty（灰色の「★ー」）。動きは ⚙️プログラム（カード67） */
+.stars {
+  appearance: none;
+  position: absolute;
+  right: 52px;               /* 「−」（はば 36px）の左どなり */
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: var(--fs-s);
+  line-height: 1;
+  color: #8a6100;
+  background: #fff6d9;
+  border: 1px solid #f1d98a;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.stars-avg { font-weight: bold; }
+.stars-avg::first-letter { color: #f5b301; }   /* ★だけ金色 */
+.stars-count { font-size: var(--fs-xs); color: var(--sub); }
+.stars.is-empty { color: #aaa; background: var(--gray-1); border-color: #e3e3e3; }
+.stars.is-empty .stars-avg::first-letter { color: #ccc; }
+.stars:active { transform: scale(.97); }
+.stars:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* 星の帯：5つの星のうち、平均の分だけ金色（--avg に 0〜5） */
+.stars-bar {
+  --avg: 0;
+  display: inline-block;
+  font-size: var(--fs-l);
+  letter-spacing: 2px;
+  line-height: 1;
+  background: linear-gradient(90deg, #f5b301 calc(var(--avg) / 5 * 100%), #d9d9d9 0);
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+}
+.stars-bar::before { content: "★★★★★"; }
+
+.review-dialog {
+  width: min(600px, calc(100vw - 40px));
+  max-height: calc(100vh - 80px);
+  padding: 24px;
+  border: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+}
+.review-dialog[open] { margin: auto; display: flex; flex-direction: column; }
+.review-dialog::backdrop { background: rgba(43, 25, 10, .55); }
+.review-dialog-name { margin: 0 0 8px; font-size: var(--fs-l); color: var(--accent-dark); }
+.review-dialog-score { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.review-dialog-avg { font-size: var(--fs-l); font-weight: bold; color: #b07d00; }
+.review-dialog-count { font-size: var(--fs-s); color: var(--sub); }
+.review-dialog-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.review-dialog-tags span {
+  padding: 2px 12px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  line-height: 1.9;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+}
+/* 感想の一覧（多いときは、この中だけスクロール） */
+.review-dialog-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.review-dialog-list li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 2px;
+  font-size: var(--fs-m);
+  border-bottom: 1px dashed var(--line);
+}
+.review-item-stars { flex: 0 0 auto; font-size: var(--fs-s); letter-spacing: 1px; color: #f5b301; }
+.review-item-text { flex: 1; min-width: 0; }
+.review-dialog-empty { margin: 8px 0 20px; padding: 24px; font-size: var(--fs-m); text-align: center; color: var(--sub); background: var(--gray-1); border-radius: var(--radius); }
+.review-dialog-close {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 56px;
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--sub);
+  background: var(--gray-1);
+  border: 2px solid var(--gray-2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.review-dialog-close:active { transform: scale(.97); }
+/* せまい画面（スマホ）では、星は値段の下の段に置く（値段と重ならないように） */
+@media (max-width: 599px) {
+  .stars { position: static; margin: -6px 0 12px 14px; }
+  .stars-count { display: none; }   /* 件数は窓の中で見られる */
+}
+
+/* ===== 「ただいま注文できません」（カード71） =====
+   止めている日・しめ切りのあとに出す赤い帯（order-closed。ふだんは hidden）。わけは order-closed-why
+   注文できないあいだの「注文する」（order-submit:disabled）・「注文へ」（cart-go[aria-disabled="true"]）は灰色 */
+/* 🧪 練習中の帯（カード351・⚙️プログラムが いちばん少しの形で。見た目は 🎨デザイン に お願いしたい） */
+.practice-band {
+  max-width: calc(var(--page-max) - 40px);
+  margin: 12px auto 0;
+  padding: 12px 20px;
+  font-weight: bold;
+  text-align: center;
+  color: #fff;
+  background: #6a2fa0; /* カード354：赤（止める・しめ切り）と 見分ける むらさき（試作と 同じ） */
+  border: 3px dashed #e6d6f5;
+  box-shadow: 0 0 0 3px #6a2fa0;
+  border-radius: var(--radius);
+}
+.practice-band[hidden] { display: none; }
+.order-closed {
+  max-width: calc(var(--page-max) - 40px);
+  margin: 12px auto 0;
+  padding: 14px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  color: var(--danger);
+  background: #fde8e6;
+  border: 3px solid var(--danger);
+  border-radius: var(--radius);
+}
+.order-closed[hidden] { display: none; }
+.order-closed-title { font-size: var(--fs-l); font-weight: 700; }
+.order-closed-why { font-size: var(--fs-m); font-weight: bold; }
+.cart-go[aria-disabled="true"],
+.cart-go:disabled {
+  color: #fff;
+  background: #c9c2bb;
+  box-shadow: none;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ===== ログインの帯（カード72） =====
+   ログイン.js が どの画面でも body のいちばん上に入れる細い帯（login-bar）。
+   名前（login-bar-name）と、小さなボタン（login-bar-action：「ログアウト」または「ログイン」） */
+.login-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 4px 20px;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: #fff;
+  background: #3a3a3a;
+}
+.login-bar-name { color: var(--gray-2); }
+/* ログイン中（「ログアウト」がある）は、名前を太く白く */
+.login-bar:has(#logout) .login-bar-name { font-weight: bold; color: #fff; }
+.login-bar-action {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  color: #fff;
+  text-decoration: none;
+  background: transparent;
+  border: 1.5px solid rgba(255, 255, 255, .7);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* ログインしていないときの「ログイン」は、押してほしいので白くぬる */
+a.login-bar-action { color: #3a3a3a; background: #fff; border-color: #fff; }
+.login-bar-action:active { transform: scale(.97); }
+.login-bar-action:focus-visible { outline: 3px solid #7fb0ff; outline-offset: 2px; }
+
+/* 「学校のアカウントでのログインは、まだ使えません」の知らせ（ログイン.js が login-school の下に出す） */
+.login-school-message {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  font-size: var(--fs-s);
+  font-weight: bold;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+.login-school-message::before { content: "ℹ "; }
+
+/* 2分割の「⚙ 見せ方を変える」（layout-back）。入口の「⚙ 見せ方」の白い丸い札とそろえた */
+.layout-back { margin: 12px 0 0; }
+.layout-back a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.layout-back a:active { transform: scale(.97); }
+.layout-back a:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* ===== 文字を読みやすく（カード78） =====
+   ボタン・入力の字も、本文と同じ読みやすい字にする（font: inherit を使っていないものもあるため） */
+button, input, select, textarea { font-family: var(--font); }
+/* 小さな説明の字も少し太く */
+.note, .site-lead, .order-hint, .cart-empty { font-weight: 500; }
+/* BIZ UDPゴシックは数字のはばが広いので、日付の数字は少しつめる */
+.date-md { letter-spacing: -.03em; }
+/* iPad 縦（はば 900px まで）も、星は値段の下の段に置く（大きくした値段と重ならないように） */
+@media (max-width: 1023px) {
+  .stars { position: static; margin: -6px 0 12px 14px; }
+}
+
+/* ===== 🧾 今月の注文（カード83） =====
+   今月の合計と回数、注文の一覧を、白い紙のレシートのように見せる */
+.month-receipt {
+  max-width: calc(var(--page-max) - 40px);
+  margin: 8px 20px 16px;
+}
+@media (min-width: 1220px) { .month-receipt { margin-left: auto; margin-right: auto; } }
+.month-receipt-title { margin: 0 0 8px; font-size: var(--fs-l); color: var(--accent-dark); }
+.month-paper {
+  max-width: 560px;
+  padding: 20px 24px 16px;
+  background: #fff;
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow);
+  /* 下のふちを、レシートのギザギザにする */
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat,
+                conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 10px repeat-x;
+          mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat,
+                conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 10px repeat-x;
+  padding-bottom: 26px;
+}
+.month-head { margin: 0 0 8px; font-size: var(--fs-s); font-weight: bold; color: var(--sub); text-align: center; letter-spacing: .2em; }
+.month-list { margin: 0; padding: 0; list-style: none; border-top: 2px dashed var(--line); }
+.month-list li {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 0;
+  font-size: var(--fs-s);
+  border-bottom: 1px dashed var(--line);
+}
+.rm-date { color: var(--sub); font-size: var(--fs-xs); white-space: nowrap; }
+.rm-price { font-weight: bold; white-space: nowrap; }
+.month-sum {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 10px 0 0;
+  padding-top: 8px;
+  font-size: var(--fs-m);
+  font-weight: bold;
+  border-top: 3px double var(--text);
+}
+.month-sum strong { font-size: var(--fs-xl); color: var(--accent-dark); }
+
+/* ===== 自分で色を変える（カード85） =====
+   <html data-theme="〇〇"> で、色の組を切りかえる。配置は変えない（色だけ）
+   ・orange（オレンジ・ふだん）＝ 上の :root のまま
+   ・green（緑）・red（赤系）：カード248【案】（11/24 に生徒が 3つから選ぶ）。変わるのは ボタン・値段・数・選んでいる所の色だけ
+       緑は 黄みの緑（青みを入れない）、赤系は トマト色（食欲がわく赤）。白い字とボタンの色の差・こい字と白の差は どちらも 4.5:1 以上
+       （赤系：白い字 5.4・こい字 7.5）
+       緑はカード255（11/23 先生「もうちょっと黄緑で、おしゃれでテック系な緑に」）で ライムグリーン #84cc16 にした。
+       明るい色なので ボタンの字は こい緑 #1a2e05（--accent-text・差 7.4）。値段など 白地の字は --accent-dark #3f6212（差 7.1）
+   ・blue（青）：11/22 に「青は使わない」→ ボタンは出さない（前に保存した人のために色だけ のこす）
+   ・contrast（白黒のはっきり）：白い地に黒い字。色に頼らず、わくと太字で区切る
+   事務室・弁当屋さんの画面も、234番から 同じ :root の色を使うので、色.js を読めば いっしょに変わる */
+:root[data-theme="green"] {
+  --accent: #84cc16;       /* ライムグリーン：ボタン・選んでいる所 */
+  --accent-2: #a3e635;     /* 明るいライム：「注文する」のグラデーションの終わり */
+  --accent-dark: #3f6212;  /* こい緑：値段・数など 白地の字 */
+  --accent-text: #1a2e05;  /* ボタンの上の字（白にしない） */
+}
+/* 緑のとき：白い字を じかに書いている ボタンや札も こい字に／--accent を字の色にしている所は こい緑に（白地では うすすぎるため） */
+:root[data-theme="green"] .make-limits .limit-save,
+:root[data-theme="green"] .notice-ok,
+:root[data-theme="green"] .point-reward,
+:root[data-theme="green"] .is-soldout .shop-soldout,
+:root[data-theme="green"] .shop-table tfoot .col-total { color: var(--accent-text); }
+:root[data-theme="green"] .confirm-shop h3,
+:root[data-theme="green"] .confirm-total,
+:root[data-theme="green"] .cart-size-swipe::after { color: var(--accent-dark); }
+:root[data-theme="red"] {
+  --accent: #c0392b;
+  --accent-2: #e0604f;
+  --accent-dark: #9e2a20;
+}
+#theme-green .theme-dot { background: #84cc16; }
+#theme-red .theme-dot { background: #c0392b; }
+:root[data-theme="blue"] {
+  --bg: #f2f7fd;
+  --line: #d5e3f3;
+  --accent: #1f6fd1;
+  --accent-2: #4ea1f5;
+  --accent-dark: #164f99;
+  --accent-soft: #e0edfc;
+  --shadow: 0 3px 10px rgba(20, 60, 120, .12);
+}
+:root[data-theme="contrast"] {
+  --bg: #ffffff;
+  --text: #000000;
+  --sub: #333333;
+  --line: #000000;
+  --accent: #000000;
+  --accent-2: #000000;
+  --accent-dark: #000000;
+  --accent-soft: #ececec;
+  --accent-text: #ffffff;
+  --card: #ffffff;
+  --shadow: none;
+}
+/* 白黒のときは、カードや窓のふちを黒い線で区切る */
+:root[data-theme="contrast"] .item,
+:root[data-theme="contrast"] .date,
+:root[data-theme="contrast"] .tab,
+:root[data-theme="contrast"] .order,
+:root[data-theme="contrast"] .history,
+:root[data-theme="contrast"] .cart { border: 2px solid #000; }
+:root[data-theme="contrast"] .site-header { color: #fff; }
+:root[data-theme="contrast"] .order-submit { box-shadow: none; }
+
+/* 🎨 色の切りかえ（theme-orange・theme-blue・theme-contrast。選んでいる方に aria-pressed="true"。
+   html の data-theme を変える・おぼえておく動きは ⚙️プログラム） */
+.theme-switch {
+  max-width: var(--page-max);
+  margin: 8px auto 0;
+  padding: 0 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 8px;
+  font-size: var(--fs-s);
+}
+.theme-switch-label { margin-right: 2px; font-weight: bold; color: var(--sub); }
+.theme-option {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: bold;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.theme-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .25); }
+#theme-orange .theme-dot { background: #f26b1d; }
+#theme-blue .theme-dot { background: #1f6fd1; }
+#theme-contrast .theme-dot { background: linear-gradient(90deg, #000 50%, #fff 50%); }
+.theme-option[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.theme-option:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* ===== 📅 カレンダーと 📈 折れ線グラフ（カード89・事務室と弁当屋さんで共通） =====
+   色はそれぞれの画面の --accent（事務室＝紺・弁当屋さん＝緑）を使う */
+.cal { margin: 8px 0 24px; }
+.cal-head { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 12px; }
+.cal-month { margin: 0; min-width: 9em; font-size: var(--fs-l); text-align: center; color: var(--accent-dark); }
+.cal-step {
+  appearance: none;
+  width: 56px;
+  height: 56px;
+  font: inherit;
+  font-size: var(--fs-l);
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.cal-step:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+.cal-week,
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-week { margin-bottom: 6px; font-size: var(--fs-s); font-weight: bold; text-align: center; color: var(--sub); }
+.cal-week .is-sun { color: var(--sun); }
+.cal-week .is-sat { color: var(--sat); }
+/* 1日（にち）の曜日に合わせて、1つめのマスの場所を決める（11月1日は日曜＝1列目）。月が変わったら ⚙️プログラム が style="grid-column-start: 〇" を付ける */
+.cal-day {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 84px;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.cal-date { font-size: var(--fs-m); font-weight: bold; }
+.cal-day.is-sun .cal-date { color: var(--sun); }
+.cal-day.is-sat .cal-date { color: var(--sat); }
+.cal-count { font-size: var(--fs-xs); font-weight: bold; color: var(--accent-dark); }
+.cal-yen { font-size: var(--fs-xs); color: var(--sub); }
+.cal-note { font-size: var(--fs-xs); color: var(--sub); }
+.cal-day.is-event { background: var(--gray-1); }
+.cal-day.is-future { opacity: .55; }
+.cal-day.is-today .cal-date::after { content: " 今日"; font-size: var(--fs-xs); }
+.cal-day.is-selected,
+.cal-day[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.cal-day.is-selected .cal-date,
+.cal-day.is-selected .cal-count,
+.cal-day.is-selected .cal-yen { color: var(--accent-text); }
+.cal-day:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+.chart { margin: 0 0 24px; }
+.chart-title { margin: 0 0 8px; font-size: var(--fs-l); color: var(--accent-dark); }
+.sales-chart { padding: 12px 8px 4px; background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); }
+.sales-chart svg { display: block; width: 100%; height: auto; }
+.chart-grid line { stroke: var(--line); stroke-width: 1.5; }
+.chart-axis text { font-size: var(--fs-s); fill: var(--sub); }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.chart-dots circle { fill: var(--card); stroke: var(--accent); stroke-width: 4; }
+.chart-note { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--sub); }
+
+/* ===== 「売り場にのこり」と「注文済み」（カード95） =====
+   (1) 売り場にのこり〇個（leftover-label・取り消しで空いた分を売り場で売る）
+       予約の「のこり〇個」（赤・data-left）と区別するため、青緑の四角い札に 🏪 を付ける。場所は写真の左上（赤い札があるときは その下） */
+.leftover-label {
+
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 2px 10px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  line-height: 1.8;
+  color: #fff;
+  background: #0d7f8a;
+  border: 2px solid #fff;
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+}
+.leftover-label::before { content: "🏪 "; }
+.leftover-label[hidden] { display: none; }
+.item[data-left="1"] .leftover-label,
+.item[data-left="2"] .leftover-label,
+.item[data-left="3"] .leftover-label { top: 46px; }
+
+/* 弁当屋さんの画面の「のこり〇個」（leftover-tag・品の名前の後ろ）も、同じ青緑 */
+.leftover-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  line-height: 1.8;
+  color: #fff;
+  background: #0d7f8a;
+  border-radius: var(--radius-s);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.leftover-tag::before { content: "🏪 "; }
+.leftover-tag[hidden] { display: none; }
+
+/* (2) 注文のお知らせ（order-message）の 結果の印 data-result
+       done＝「✅ 注文済み」：緑で大きく／failed＝「⚠ まだ注文できていません」：赤いわくで大きく */
+.order-message[data-result] {
+  max-width: 640px;
+  padding: 16px 20px;
+  font-size: var(--fs-l);
+  line-height: 1.6;
+  border-radius: var(--radius);
+}
+.order-message[data-result="done"] {
+  color: #fff;
+  background: var(--success);
+  border: 3px solid var(--success);
+}
+.order-message[data-result="failed"] {
+  color: var(--danger);
+  background: #fde8e6;
+  border: 3px solid var(--danger);
+}
+
+/* ===== お弁当の注文が止まっています（カード98） =====
+   責めない、やさしい色（うすい むらさき）。赤や「⛔」は使わない */
+.order-stopped {
+  max-width: calc(var(--page-max) - 40px);
+  margin: 12px auto 0;
+  padding: 14px 20px;
+  color: #3f3566;
+  background: #f1eefb;
+  border: 2px solid #cfc6ef;
+  border-radius: var(--radius);
+}
+.order-stopped[hidden] { display: none; }
+.order-stopped p { margin: 0; }
+.order-stopped-title { font-size: var(--fs-l); font-weight: bold; }
+.order-stopped-why { margin-top: 4px !important; font-size: var(--fs-s); }
+.order-stopped-how { margin-top: 2px !important; font-size: var(--fs-s); font-weight: bold; }
+
+/* ===== 🎫 ポイントカード（カード100） =====
+   じゃまにならない大きさの、細長いカード。たまったマスは色をぬって 🍱。10ポイントで「🎉 特典」 */
+.point-card {
+  max-width: calc(var(--page-max) - 40px);
+  margin: 12px auto 0;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  background: var(--card);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+}
+@media (max-width: 1219px) { .point-card { margin-left: 20px; margin-right: 20px; } }
+.point-card[hidden] { display: none; }
+.point-title { margin: 0; font-size: var(--fs-s); font-weight: bold; color: var(--accent-dark); white-space: nowrap; }
+.point-sub { margin-left: 4px; font-size: var(--fs-xs); font-weight: normal; color: var(--sub); }
+.point-stamps { display: flex; gap: 4px; }
+.point-stamp {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-size: var(--fs-xs);
+  color: #c4b8aa;
+  border: 2px dotted var(--line);
+  border-radius: 50%;
+}
+.point-stamp.is-on { font-size: var(--fs-s); background: var(--accent-soft); border: 2px solid var(--accent); }
+.point-now { margin: 0 0 0 auto; font-size: var(--fs-s); color: var(--sub); white-space: nowrap; }
+.point-count { font-size: var(--fs-l); font-weight: bold; color: var(--accent-dark); }
+.point-reward {
+  margin-left: 10px;
+  padding: 2px 12px;
+  font-size: var(--fs-s);
+  font-weight: bold;
+  color: #fff;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+.point-reward[hidden] { display: none; }
+
+/* ポイントカードの見せ方（カード153【案】）：案A「マス」＝上のまま／案B「バー」＝ #point-card.is-bar
+   案B は マスをかくして、1本のバー（たまった分だけ色）と「あと〇回で とり天パック」を出す */
+.point-bar, .point-left { display: none; }
+.point-card.is-bar .point-stamps { display: none; }
+.point-card.is-bar .point-bar {
+  display: block;
+  position: relative;
+  flex: 1 1 120px;
+  height: 20px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.point-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--point-ratio, 0) * 100%);
+  min-width: 20px;                 /* 0 のときも 丸いはしだけ見える */
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  transition: width var(--dur-panel) var(--ease-standard);
+}
+.point-card.is-bar .point-left {
+  display: block;
+  margin: 0;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.point-left-num { font-size: var(--fs-l); color: var(--accent-dark); font-variant-numeric: tabular-nums; }
+/* バーの形では「7 / 20」は小さくそえるだけ（「あと〇回」を主役に） */
+.point-card.is-bar .point-now { margin-left: 0; }
+.point-card.is-bar .point-count { font-size: var(--fs-s); }
+@media (max-width: 599px) {
+  .point-card.is-bar .point-bar { flex-basis: 100%; }
+}
+
+/* ポイントカードの見せ方（カード235【案】）：案C「シール」＝ #point-card.is-seal（?point=seal）
+   台紙に 20 の丸いあとがあり、たまった分だけ 丸いシールが貼られる。少しずつ ななめに貼って、手で貼ったように見せる
+   マス（point-stamp）と is-on は 今のまま使う（JavaScript は is-seal を付けるだけ） */
+.point-card.is-seal { --seal-size: 44px; padding: 14px 18px 16px; border: 0; box-shadow: var(--shadow-1); }
+.point-card.is-seal .point-stamps {
+  flex: 1 1 100%;
+  order: 2;
+  display: grid;
+  grid-template-columns: repeat(10, var(--seal-size));
+  justify-content: space-between;
+  gap: 10px 6px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border-radius: var(--radius-s);
+}
+.point-card.is-seal .point-stamp {
+  width: var(--seal-size);
+  height: var(--seal-size);
+  font-size: var(--fs-xs);
+  color: var(--gray-3);
+  background: transparent;
+  border: 2px dashed var(--line);
+}
+.point-card.is-seal .point-stamp.is-on {
+  font-size: 22px;
+  color: var(--text);
+  background: radial-gradient(circle at 35% 30%, var(--accent-2), var(--accent) 70%);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .18);
+  transform: rotate(var(--seal-tilt, -6deg));
+}
+/* 貼った向きを 少しずつ変える（同じ向きばかりだと はんこに見えるため） */
+.point-card.is-seal .point-stamp:nth-child(3n+1) { --seal-tilt: 5deg; }
+.point-card.is-seal .point-stamp:nth-child(4n+2) { --seal-tilt: -10deg; }
+.point-card.is-seal .point-stamp:nth-child(5n+3) { --seal-tilt: 9deg; }
+.point-card.is-seal .point-now { order: 1; }
+/* iPad 縦・スマホ：1段に 10個 入らないので 5個ずつ 4段に */
+@media (max-width: 899px) {
+  .point-card.is-seal .point-stamps { grid-template-columns: repeat(5, var(--seal-size)); justify-content: space-around; }
+}
+@media (max-width: 599px) {
+  .point-card.is-seal { --seal-size: 40px; }
+  .point-card.is-seal .point-stamp.is-on { font-size: 20px; }
+}
+/* ===== ぬるっと気持ちよく（カード101） =====
+   動かすのは transform と opacity だけ（軽くて、iPad でもカクカクしない）。時間は 0.15〜0.3秒、終わりがゆっくりの ease-out
+   ⚙️プログラム が使える印：
+   ・数が変わったとき：その数の所（qty-〇〇・total-count・total-price など）に is-bump を付けて、0.3秒後に外す → ぽよんと動く
+   ・写真を押してカートに入れたとき：カード（item-〇〇）に is-added を付けて、0.3秒後に外す → 少しへこんでもどる
+   ・カートの行を消すとき：li に is-leaving を付けて、0.2秒後に消す → 左へすっと消える */
+:root {
+  --ease: var(--ease-standard);   /* デザインの方針の「ふつう」のイージング（カード109） */
+  --t-fast: var(--dur-press);
+  --t: var(--dur-panel);
+  --t-slow: .3s;
+}
+html { scroll-behavior: smooth; }   /* 「注文へ」で下へ移るとき、すっと動く */
+
+/* 押したときに、ふわっと へこんで もどる（ボタン・タブ・日付・カード） */
+.tab, .date, .theme-option, .shop-tab, .office-tab, .cart-go, .order-submit, .minus, .cart-minus,
+.size-choice, .qty-choice, .size-cancel, .qty-dialog-close, .stars, .layout-option, .cart-toggle,
+.confirm-ok, .confirm-back, .review-dialog-close, .receipt-close, .item-add {
+  transition: transform var(--t-fast) var(--ease);
+}
+.item { transition: transform var(--t-fast) var(--ease), box-shadow var(--t) var(--ease), border-color var(--t) var(--ease); }
+
+/* 窓（量・個数・確認・感想・控え）：出るときは すっと大きく、閉じるときは すっと消える。うしろの暗い所も じわっと */
+.size-dialog, .qty-dialog, .confirm-dialog, .review-dialog, .receipt-dialog {
+  opacity: 0;
+  transform: translateY(12px) scale(.97);
+  transition: opacity var(--t) var(--ease), transform var(--t) var(--ease),
+              overlay var(--t) allow-discrete, display var(--t) allow-discrete;
+}
+.size-dialog[open], .qty-dialog[open], .confirm-dialog[open], .review-dialog[open], .receipt-dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .size-dialog[open], .qty-dialog[open], .confirm-dialog[open], .review-dialog[open], .receipt-dialog[open] {
+    opacity: 0;
+    transform: translateY(12px) scale(.97);
+  }
+}
+.size-dialog::backdrop, .qty-dialog::backdrop, .confirm-dialog::backdrop, .review-dialog::backdrop, .receipt-dialog::backdrop {
+  transition: opacity var(--t) var(--ease), overlay var(--t) allow-discrete, display var(--t) allow-discrete;
+  opacity: 0;
+}
+.size-dialog[open]::backdrop, .qty-dialog[open]::backdrop, .confirm-dialog[open]::backdrop, .review-dialog[open]::backdrop, .receipt-dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+  .size-dialog[open]::backdrop, .qty-dialog[open]::backdrop, .confirm-dialog[open]::backdrop, .review-dialog[open]::backdrop, .receipt-dialog[open]::backdrop { opacity: 0; }
+}
+/* ↑ @starting-style が使えない古いブラウザでは、窓はそのまま（動かずに）出る */
+
+/* タブの中身（弁当屋さん・事務室）と、なかまで しぼったカード：出てくるとき すっと */
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.shop-panel:not([hidden]),
+.office-panel:not([hidden]) { animation: fade-up var(--t) var(--ease); }
+.item:not([hidden]) { animation: fade-up var(--t) var(--ease); }
+
+/* 下から出るカートの一覧（前からある動き）も、同じ速さとカーブに */
+#order-total.cart.is-open .cart-list,
+#order-total.cart.is-open .cart-list:empty + .cart-empty { animation: cart-slide-up var(--t) var(--ease); }
+
+/* スワイプして指をはなしたとき、もどる動きを なめらかに */
+.cart-list li::before,
+.cart-list li > * { transition: transform var(--t) var(--ease), opacity var(--t) var(--ease); }
+/* 消える行：左へすっと（is-leaving） */
+.cart-list li.is-leaving::before,
+.cart-list li.is-leaving > * { transform: translateX(-100%); opacity: 0; }
+
+/* お知らせ（toast）：下から ふわっと */
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translateX(-50%); } }
+.toast:not([hidden]) { animation: toast-in var(--t) var(--ease); }
+
+/* 数が変わったとき（is-bump）・カートに入れたとき（is-added） */
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes added { 0% { transform: scale(1); } 35% { transform: scale(.96); } 100% { transform: scale(1); } }
+.is-bump { display: inline-block; animation: bump var(--t-slow) var(--ease); }
+.qty.is-bump { display: grid; }
+.item.is-added { animation: added var(--t-slow) var(--ease); }
+
+
+/* ===== 注文画面を洗練する（カード109・仕様書/デザインの方針.md に合わせる） ===== */
+/* 文字：行間は 文 1.6・見出しとボタン 1.3。数字は はばがずれない字（tabular-nums） */
+body { line-height: 1.6; }
+h1, h2, h3, button, .tab, .date, .cart-go, .site-title { line-height: 1.3; }
+.qty, .price, .cart-price, #total-count, .history-no, .point-count, .date-md, .confirm-total, .month-sum strong, .rm-price {
+  font-variant-numeric: tabular-nums;
+}
+/* 品の名前 18・値段 22（方針の段）。合計金額は 1つだけ大きく 36（右の欄） */
+.name { font-size: var(--fs-m); font-weight: 700; }
+.price { font-size: var(--fs-l); letter-spacing: 0; }
+.cart-price { font-size: var(--fs-xl); }
+@media (min-width: 1024px) { .cart-price { font-size: var(--fs-2xl); } }
+.site-title { font-size: var(--fs-xl); }
+.site-lead { font-size: var(--fs-s); }
+
+/* 余白：8px のくり返し。カードの中 16・カードとカードのあいだ 16・かたまりのあいだ 32 */
+.menu { gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+.info { padding: var(--sp-3) 60px var(--sp-3) var(--sp-3); }
+.site-header { padding: var(--sp-3) var(--sp-4); }
+.popular, .dates { margin-top: var(--sp-3); }
+.order, .history, .month-receipt { margin-top: var(--sp-5); }
+.order, .history { padding: var(--sp-4); }
+
+/* カード：角丸 16・影は ふつう（1つ）。選ばれたときは アクセントのわくだけ */
+.item { border-radius: var(--radius); box-shadow: var(--shadow-1); }
+/* カード358：浮くのは マウスの ときだけ（タッチでは 指を はなしても :hover が のこり、カードが 浮いたまま 止まって 見えた） */
+@media (hover: hover) and (pointer: fine) {
+  .item:hover { transform: translateY(-2px); box-shadow: var(--shadow-1); }
+  .item:has(.like:hover) { transform: none; }   /* ♡ の 上では カードは 動かさない（動くのは ハートだけ） */
+}
+
+/* 押したとき：0.1秒で少しへこむ（どのボタンも同じ） */
+button:active:not(:disabled), .cart-go:active, .layout-back a:active { transform: scale(.97); }
+/* カード358：♡ おいしそう は へこまない（ハートの ぽんと ふくらむ 動き〔app.js の popLike〕だけに する。2つが まざると 途中で 止まって 見えた） */
+.like:active:not(:disabled) { transform: none; }
+.like-heart { display: inline-block; transform-origin: 50% 55%; }
+.item-add:active { transform: scale(.97); }
+
+/* お知らせ（toast）：下から 8px 上がりながら 200ms で出て、消すときは 150ms で うすく（新しいブラウザ） */
+.toast {
+  transition: opacity .15s var(--ease-exit), transform .15s var(--ease-exit), display .15s allow-discrete, overlay .15s allow-discrete;
+}
+.toast:not([hidden]) {
+  opacity: 1;
+  transform: translateX(-50%);
+  transition: opacity var(--dur-small) var(--ease-enter), transform var(--dur-small) var(--ease-enter);
+  animation: none;
+}
+@starting-style { .toast:not([hidden]) { opacity: 0; transform: translate(-50%, 8px); } }
+.toast[hidden] { display: none; opacity: 0; transform: translate(-50%, 8px); }
+
+/* 窓は「入ってくる」イージングで 0.26秒 */
+.size-dialog, .qty-dialog, .confirm-dialog, .review-dialog, .receipt-dialog {
+  transition: opacity var(--dur-panel) var(--ease-enter), transform var(--dur-panel) var(--ease-enter),
+              overlay var(--dur-panel) allow-discrete, display var(--dur-panel) allow-discrete;
+}
+
+/* 読みこみ中の見た目（スケルトン）：⚙️プログラム が、まだ中身が無い所に is-loading を付けると、灰色の形だけ出る。
+   1秒より短いときは付けない（方針 1-7） */
+.is-loading { position: relative; color: transparent !important; pointer-events: none; }
+.is-loading > * { visibility: hidden; }
+.is-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gray-1) 0%, var(--gray-1) 50%, var(--gray-1) 100%);
+}
+
+
+/* ===== 案B「スライドして注文」（カード105） =====
+   横長のみぞ（confirm-slide・高さ 64px）と丸いつまみ（confirm-slide-knob）。
+   --slide-x だけ つまみが右へ動き、後ろの色（confirm-slide-fill）がのびる。transform だけで動かす（軽い） */
+.confirm-slide {
+  --slide-x: 0px;
+  --knob: 56px;
+  position: relative;
+  flex: 2;
+  min-height: 64px;
+  overflow: hidden;
+  background: var(--accent-soft);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-pill);
+  touch-action: pan-y;               /* 横の動きは ⚙️プログラム が受け取る */
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.confirm-slide[hidden] { display: none; }
+.confirm-slide:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* のびる色：つまみの右はしまで */
+.confirm-slide-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  transform-origin: left center;
+  transform: translateX(calc(-100% + var(--knob) + 4px + var(--slide-x)));
+}
+.confirm-slide-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-left: calc(var(--knob) + 8px);
+  font-size: var(--fs-m);
+  font-weight: bold;
+  color: var(--accent-dark);
+  pointer-events: none;
+}
+.confirm-slide-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: var(--knob);
+  height: var(--knob);
+  font-size: var(--fs-l);
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: var(--shadow-1);
+  transform: translateX(var(--slide-x));
+}
+/* ずらしている間（指についてくる）・もどるとき（すっと） */
+.confirm-slide.is-sliding { cursor: grabbing; }
+.confirm-slide.is-sliding .confirm-slide-fill,
+.confirm-slide.is-sliding .confirm-slide-knob { transition: none; }
+.confirm-slide.is-returning .confirm-slide-fill,
+.confirm-slide.is-returning .confirm-slide-knob { transition: transform var(--t, .22s) var(--ease, ease-out); }
+/* 右はしまで行ったら（注文した）：文字を白く */
+.confirm-slide.is-done .confirm-slide-text { color: var(--accent-text); }
+/* はみ出さないように：つまみは右はしで止まり、色の左に すき間を作らない（cqw＝みぞの はばを使う） */
+.confirm-slide { container-type: inline-size; --slide-max: calc(100cqw - var(--knob) - 4px); }
+.confirm-slide-knob { transform: translateX(clamp(0px, var(--slide-x), var(--slide-max))); }
+.confirm-slide-fill { transform: translateX(min(0px, calc(-100% + var(--knob) + 4px + clamp(0px, var(--slide-x), var(--slide-max))))); }
+/* ずらしている間は、文字をうすくする（のびた色の上で読みにくくならないように） */
+.confirm-slide-text { transition: opacity var(--t-fast, .15s) var(--ease, ease-out); }
+.confirm-slide.is-sliding .confirm-slide-text { opacity: .3; }
+
+/* ===== どの大きさでも くずれない（カード107） ===== */
+/* 写真の「−」と「★」：押しやすい 44px にする（前は 36px） */
+.minus { width: 44px; height: 44px; right: 8px; bottom: 10px; }
+.stars { min-height: 44px; right: 60px; bottom: 10px; }
+.info { padding-right: 60px; }
+@media (max-width: 1023px) {
+  .stars { margin: -6px 0 10px 14px; }
+}
+/* スマホ（はば 480px まで）：下のカートの帯がはみ出さないように、すき間と「注文へ」を小さく */
+@media (max-width: 599px) {
+  .cart { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .cart-toggle { padding: 0 10px; font-size: var(--fs-s); }
+  .cart-go { min-width: 0; padding: 0 18px; font-size: var(--fs-m); flex: 0 0 auto; }
+  .cart-sum { min-width: 0; }
+  .cart-price { font-size: var(--fs-l); }
+}
+/* スマホ：上の帯の題名が変な所で折れないように少し小さく。ポイントカードのマスは小さくして、入らなければ2段に */
+@media (max-width: 599px) {
+  .site-title { font-size: var(--fs-l); }
+  .point-stamps { flex-wrap: wrap; }
+  .point-stamp { width: 26px; height: 26px; }
+  .point-stamp.is-on { font-size: var(--fs-xs); }
+  .theme-switch { justify-content: flex-start; }
+}
+
+
+
+/* ===== 少ないタップの見た目（カード115・動きは ⚙️プログラム カード112〜114） ===== */
+
+/* (2) ⚡ いつもの：見出しの上の目立つ所。前回の中身を小さく。1回でカートへ */
+.order-usual {
+  appearance: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "title items price" "title items go";
+  align-items: center;
+  gap: 0 var(--sp-3);
+  width: calc(100% - 2 * var(--sp-4));
+  max-width: calc(var(--page-max) - 2 * var(--sp-4));
+  min-height: 64px;
+  margin: var(--sp-2) auto 0;
+  padding: var(--sp-2) var(--sp-3);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-standard);
+}
+.order-usual[hidden] { display: none; }
+.order-usual-title { grid-area: title; font-size: var(--fs-l); font-weight: 700; color: var(--accent-dark); white-space: nowrap; }
+.order-usual-items { grid-area: items; font-size: var(--fs-s); color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-usual-price { grid-area: price; font-size: var(--fs-m); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.order-usual-go { grid-area: go; font-size: var(--fs-xs); font-weight: 700; color: var(--accent-dark); text-align: right; white-space: nowrap; }
+.order-usual:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* (1) カートのバーで確定：「注文へ」のかわりに 長押しの輪 か スライドのみぞ */
+.cart-confirm[hidden], .cart-hold[hidden] { display: none; }
+.cart-confirm { display: flex; }
+.cart-hold {
+  --confirm-hold-ms: .8s;
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 64px;
+  padding: 0 var(--sp-4);
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* 輪：押している間（is-holding）に ぐるっと まわって たまる */
+.cart-hold-ring {
+  --hold-p: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: conic-gradient(#fff calc(var(--hold-p) * 1%), rgba(255, 255, 255, .35) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+.cart-hold.is-holding .cart-hold-ring { animation: hold-turn var(--confirm-hold-ms) linear forwards; }
+.cart-hold.is-holding { transform: scale(.97); }
+.cart-hold.is-done { background: var(--success); }
+.cart-slide { flex: 1; }
+
+/* 縦（はば 1023px まで）：確定が出ている間は、バーを2段にして少し高くする（上に個数と合計、下に輪／みぞ） */
+@media (max-width: 1023px) {
+  body:has(.cart-confirm:not([hidden])) { --cart-bar-h: 148px; }
+  #order-total.cart:has(.cart-confirm:not([hidden])) { flex-wrap: wrap; row-gap: var(--sp-2); }
+  #order-total.cart:has(.cart-confirm:not([hidden])) .cart-confirm { flex: 1 1 100%; }
+  #order-total.cart:has(.cart-confirm:not([hidden])) .cart-go { display: none; }
+  /* カード305 ④：「授業中は 注文しないでね」は 長押しの 上に 1行（バーを その分 高く） */
+  #order-total.cart .cart-note { flex: 1 1 100%; margin: 0; }
+  body:has(.cart-confirm:not([hidden])):has(.cart-note:not([hidden])) { --cart-bar-h: 176px; }
+}
+/* 横（右の欄）：いちばん下に */
+@media (min-width: 1024px) {
+  #order-total.cart:has(.cart-confirm:not([hidden])) .cart-go { display: none; }
+}
+
+/* (3) カートの行の量 */
+.cart-list li { flex-wrap: wrap; }
+/* 案A：上下にスワイプできる札。上下の小さな ▲▼ が「上下に動かせる」しるし */
+.cart-size-swipe {
+  --size-y: 0px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 10px var(--sp-2);
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-s);
+  touch-action: none;                 /* この札の上だけ、上下の動きを ⚙️プログラム が受け取る */
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: ns-resize;
+  transform: translateY(var(--size-y));
+  transition: transform var(--dur-small) var(--ease-standard);
+}
+.cart-size-swipe::before,
+.cart-size-swipe::after {
+  position: absolute;
+  left: 50%;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--accent);
+  transform: translateX(-50%);
+}
+.cart-size-swipe::before { content: "▲"; top: 2px; }
+.cart-size-swipe::after { content: "▼"; bottom: 2px; }
+.cart-size-swipe.is-dragging { transition: none; box-shadow: var(--shadow-1); }
+.cart-size-swipe[data-size="large"] { color: var(--accent-text); background: var(--accent); }
+.cart-size-swipe[data-size="large"]::before,
+.cart-size-swipe[data-size="large"]::after { color: var(--accent-text); }
+.cart-size-swipe:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* 案B：「小・普・大」の3つのボタン（44px 以上・1タップで変わる） */
+.cart-size-buttons {
+  display: inline-flex;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  background: var(--gray-1);
+  border-radius: var(--radius-s);
+}
+.cart-size-btn {
+  appearance: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--sub);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-standard);
+}
+.cart-size-btn[aria-pressed="true"] { color: var(--accent-text); background: var(--accent); }
+.cart-size-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+/* せまい所（右の欄・スマホ）では、量を変える行は 2段にする：上に名前、下に 量・金額・「−」 */
+@media (min-width: 1024px), (max-width: 599px) {
+  .cart-list li:has(.cart-size-swipe, .cart-size-buttons) > span:first-child { flex: 1 1 100%; }
+  .cart-list li:has(.cart-size-swipe, .cart-size-buttons) > .cart-size-swipe,
+  .cart-list li:has(.cart-size-swipe, .cart-size-buttons) > .cart-size-buttons { margin-right: auto; }
+}
+/* スマホ：「いつもの」は 2段（上に「いつもの」と金額、下に前回の中身） */
+@media (max-width: 599px) {
+  .order-usual {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title price" "items go";
+    width: calc(100% - 2 * var(--sp-3));
+  }
+}
+
+/* ===== 受け取りの画面（カード120）：番号を画面いっぱいに =====
+   白い地に黒い大きな数字（明るさが足りなくても、はなれた所からでも読める） */
+.pickup-show {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: var(--sp-4) var(--sp-3) calc(var(--sp-4) + env(safe-area-inset-bottom));
+  color: #000;
+  background: #fff;
+  border: none;
+}
+.pickup-show[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); }
+.pickup-show::backdrop { background: #fff; }
+.pickup-show p { margin: 0; text-align: center; }
+.pickup-show-label { font-size: var(--fs-m); font-weight: 700; color: #444; }
+.pickup-show-info { font-size: var(--fs-s); color: #444; }
+.pickup-show-no {
+  font-family: "BIZ UDPGothic", var(--font);
+  font-size: min(48vw, 40dvh);        /* 画面いっぱいに大きく */
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+}
+.pickup-show-no::before { content: "No."; font-size: .18em; vertical-align: top; letter-spacing: 0; }
+.pickup-show-items { font-size: var(--fs-l); font-weight: 700; }
+.pickup-show-qr {
+  display: grid;
+  place-items: center;
+  width: min(44vw, 200px);
+  aspect-ratio: 1;
+  font-size: var(--fs-s);
+  color: #888;
+  border: 2px dashed #bbb;
+  border-radius: var(--radius-s);
+}
+.pickup-show-close {
+  appearance: none;
+  min-width: 200px;
+  min-height: 56px;
+  margin-top: var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-m);
+  font-weight: 700;
+  color: #000;
+  background: #f0f0f0;
+  border: 2px solid #ccc;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.pickup-show-close:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+/* ===== 仕上げの点検（カード133） ===== */
+/* 写真の形をそろえる：写真は 4:3 に切りそろえ（.photo の aspect-ratio と object-fit）。
+   写真の無い品は、どれも 同じ地の色・同じ大きさの白い丸の中に 絵（絵文字）を出す（品ごとの色の四角はやめる） */
+.photo:not(:has(img)) {
+  /* 絵文字は「絵」なので、文字の6段の外（写真の代わりの大きさ） */
+  font-size: 56px;
+  background:
+    radial-gradient(circle at 50% 50%, #fff 0 34%, transparent 35%),
+    var(--accent-soft);
+}
+.photo:not(:has(img))[class*="p-"] { background:
+    radial-gradient(circle at 50% 50%, #fff 0 34%, transparent 35%),
+    var(--accent-soft); }
+@media (max-width: 599px) {
+  .photo { font-size: 44px; }
+}
+/* 写真がある品：うすい地の色を敷いて、読みこみ中も形がずれない */
+.photo:has(img) { background: var(--gray-1); }
+
+/* 押せる所は 44px 以上（カード133）：🔈／🔇 の切りかえ・「はじめに」の「わかった」 */
+.sound-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--text);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.sound-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.noshow-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  max-width: calc(var(--page-max) - 2 * var(--sp-4));
+  margin: var(--sp-2) auto 0;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-s);
+  color: #3f3566;
+  background: #f1eefb;
+  border-radius: var(--radius);
+}
+.noshow-first p { flex: 1 1 260px; margin: 0; }
+#noshow-first-ok {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: #fff;
+  background: #6b4fa0;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+/* ===== 添削の直し④（カード139） ===== */
+/* カートの量の札（cart-size-chip・app.js が「普通 ▲▼」で作る。上下にスワイプする所）：押せる所を 44px 以上に。見た目は 115番の札とそろえる */
+.cart-size-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-s);
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: ns-resize;
+  white-space: nowrap;
+}
+.cart-size-chip[data-size="large"] { color: var(--accent-text); background: var(--accent); }
+.cart-size-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* 量の札がある行は、せまい所では 2段（名前／札・金額・「−」） */
+@media (min-width: 1024px), (max-width: 599px) {
+  .cart-list li:has(.cart-size-chip) > span:first-child { flex: 1 1 100%; }
+  .cart-list li:has(.cart-size-chip) > .cart-size-chip { margin-right: auto; }
+}
+/* ログインの帯の「ログアウト」「ログイン」：押せる所を 44px に（見た目は細い帯のまま、帯を少し高く） */
+.login-bar { min-height: 52px; }
+.login-bar-action { min-height: 44px; padding: 0 var(--sp-3); font-size: var(--fs-xs); }
+
+/* 【案】「1日3個まで」のときの「きょう あと〇個」（カード157・見本は あと何個_見本.html）
+   札 span.day-left は 写真（.photo）の中の さいごに入れる。0個のカードには .item に is-day-full（写真をうすく）
+   案A「札」＝写真の左下に 白い小さな札（はじめ）／案B「帯」＝ .menu に is-day-band で 写真の下はしに はばいっぱいの帯 */
+.photo:has(> .day-left) { position: relative; }
+.day-left {
+  position: absolute;
+  left: var(--sp-2);
+  bottom: var(--sp-2);
+  max-width: calc(100% - var(--sp-2) * 2);
+  padding: 2px var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--accent-dark);
+  background: rgba(255, 255, 255, .92);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.day-left strong { font-size: var(--fs-s); }
+/* 0個：写真（絵だけの品も）に白いうすい まくをかける。札は まくの上 */
+.item.is-day-full .photo::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .6); }
+.day-left { z-index: 1; }
+.item.is-day-full .day-left { color: var(--text); background: var(--gray-1); }
+/* 案B「帯」 */
+.is-day-band .day-left {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: none;
+  padding: var(--sp-1) var(--sp-2);
+  text-align: center;
+  color: #fff;
+  background: rgba(43, 25, 10, .72);
+  border-radius: 0;
+  box-shadow: none;
+}
+.is-day-band .item.is-day-full .day-left { color: #fff; background: rgba(90, 90, 90, .85); }
+
+/* ===== 注文画面をコンパクトに（カード203・11/19 夜「ボタンが大きすぎる」「ぎちぎち・すき間がほしい」） =====
+   色・ふんいきは変えない。ボタンと写真のカードを ひとまわり小さくして、カードの間に すき間をとる。
+   押せる所は 44px 以上を守る（「−」44px・見出し 48px・日付 64px） */
+.site-header { padding: 12px 20px; }
+.site-title { font-size: var(--fs-l); }
+.popular-item { min-height: 44px; }
+.date { width: 72px; min-height: 64px; gap: 2px; padding: 6px 0; }
+.date-md { font-size: var(--fs-m); }
+.date-sub { font-size: var(--fs-xs); }
+.tab { min-width: 72px; min-height: 48px; font-size: var(--fs-s); }
+/* 写真は少し横長（4:3 → 16:10）にして、カードの高さを低く。カードの間は 24px あける */
+.menu { gap: var(--sp-4); }
+.photo { aspect-ratio: 16 / 10; font-size: 56px; }
+.info { padding: 10px 60px 10px 12px; }
+.name { font-size: var(--fs-s); }
+.price { font-size: var(--fs-m); }
+.qty { min-width: 34px; height: 34px; font-size: var(--fs-m); }
+/* パソコン（カートの欄があっても はばに余裕がある 1200px 以上）は4列 */
+@media (min-width: 1200px) {
+  .menu { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* スマホ：2列のまま、すき間は 16px */
+@media (max-width: 599px) {
+  .menu { gap: var(--sp-3); }
+  .photo { font-size: 40px; }
+  .date { width: 64px; }
+}
+/* ポイントカードは いちばん下（「今月の注文」の下）へ移した。上と下に すき間をとる */
+.point-card { margin-top: var(--sp-5); margin-bottom: var(--sp-5); }
+
+/* ===== 画面の幅の点検（カード205・仕様書/画面の幅の点検.md） =====
+   スマホ（はば 599px まで）で、横にはみ出す所・かくれる所を直す */
+@media (max-width: 599px) {
+  /* ポイントカードの題が1行のままで、画面が横に 25px はみ出していた → 折り返す */
+  .point-title { white-space: normal; }
+  /* 上の案内の帯（「先に「1 注文する」で…」）が わくから はみ出していた → 折り返す */
+  .trial-steps-next { white-space: normal; }
+  /* 検索欄（230px）に押されて、見出し（弁当・丼…）が「すべて」しか見えなかった → 検索欄を下の行へ */
+  .tabbar { flex-wrap: wrap; row-gap: 8px; }
+  .tabs { flex: 1 1 100%; }
+  .search { flex: 1 1 100%; }
+}
+
+/* 動きを少なくしたい人（iPad の「視差効果を減らす」など）：動きは ほとんど なくす。長押しの輪は時間を見せるので残す（デザインの方針：CSS の終わりに かならず入れる） */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .item.is-holding .hold-ring::before,
+  .item.is-holding .hold-fill::before { animation-duration: var(--hold-ms) !important; }
+  .cart-hold.is-holding .cart-hold-ring { animation-duration: var(--confirm-hold-ms) !important; }
+}
+
+/* ===== 【案】⭐ 前回と同じ（カード242・⚙️プログラム が いちばん少しだけ。見た目は 🎨デザイン） ===== */
+.last-order { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.last-order-title { margin: 0 8px 0 0; font-size: var(--fs-m); }
+.last-order-item { min-height: 44px; padding: 0 16px; font: inherit; font-weight: bold; color: var(--text); background: var(--card); border: 2px solid var(--accent); border-radius: 999px; cursor: pointer; }
+
+/* ===== 【案】メニュー33品を さがしやすく（カード241・?menu=easy で body.menu-easy） =====
+   ① 見出しの帯：スクロールしても上に残る（sticky は今のまま）。白い帯＋影で、上に残っているのが分かるように。
+      見出しは 横スクロールで かくれないよう 折り返して ぜんぶ見せる
+   ② 記号（A・AA など）：名前の前の 小さな字 → 名前の上の 札（太く・大きく・地の色つき）。紙の注文と同じ記号を さがしやすく
+   ③ 見出しの横に その なかまの数（tab-count。数は app.js が入れる） */
+body.menu-easy .tabbar {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  background: var(--card);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+body.menu-easy .tabs { flex-wrap: wrap; overflow-x: visible; }
+body.menu-easy .tab { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; }
+body.menu-easy .tab-count {
+  min-width: 1.8em;
+  padding: 0 6px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--sub);
+  background: var(--card);
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+body.menu-easy .tab.is-active .tab-count { color: var(--accent-dark); }
+body.menu-easy .item-code {
+  display: inline-block;
+  min-width: 2.2em;
+  margin-bottom: 4px;
+  padding: 1px 8px;
+  font-size: var(--fs-m);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .04em;
+  text-align: center;
+  color: var(--text);
+  background: var(--gray-1);
+  border-radius: var(--radius-s);
+}
+/* ふだん（easy でない）は 数を出さない */
+.tab-count { display: none; }
+body.menu-easy .tab-count { display: inline-block; }
+/* ===== 飾りをへらす（カード234・11/22 会議で決まった「飽きない・シンプルに」） =====
+   ・枠線をへらし、影（--shadow-1）と 地の こい・うすい で分ける。背景はうすい灰色、カードは白
+   ・オレンジは ボタン・値段・選んでいる所 など 大事な所だけ。大きな面をオレンジでぬらない
+   ・文字の大きさ・角の丸さは 今のまま（丸さは まだ決めていない）
+   注文・事務室・弁当屋さん の3画面で使う（事務室.css・弁当屋さん.css にも 同じ考えで 書き足した） */
+
+/* いちばん上：オレンジの帯 → 白いカード（題名は こい字） */
+.site-header,
+body.office .site-header {
+  color: var(--text);
+  background: var(--card);
+  box-shadow: var(--shadow-1);
+}
+.site-lead { color: var(--sub); opacity: 1; }
+
+/* カードのように まとまった所：枠線をとって 影だけに */
+.trial-steps,
+.popular-item,
+.order,
+.login-school-message,
+.layout-back a,
+.point-card,
+.order-stopped {
+  border: 0;
+  box-shadow: var(--shadow-1);
+}
+.date:not(.is-selected):not(.is-event),
+.theme-option:not([aria-pressed="true"]),
+.cal-day:not([aria-pressed="true"]) {
+  border-color: transparent;
+  background: var(--card);
+  box-shadow: var(--shadow-1);
+}
+/* 窓（量・確認・感想）：太いオレンジのわく → 影だけ */
+.qty-dialog,
+.size-dialog,
+.confirm-dialog,
+.review-dialog {
+  border: 0;
+  box-shadow: var(--shadow-2);
+}
+/* 窓の中の えらぶボタン：うすい色の地だけ（わくはとる） */
+.qty-choice,
+.size-choice { border-color: transparent; }
+
+/* 見出しの帯・カート：区切りの線 → 影 */
+.tabbar { border-bottom: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .06); }
+.cart { border-top: 0; box-shadow: var(--shadow-2-up); }
+@media (min-width: 1024px) {
+  .cart { border-left: 0; box-shadow: -4px 0 16px rgba(0, 0, 0, .06); }
+}
+#order-total.cart.is-open .cart-list:empty + .cart-empty { border-top: 0; }
+
+/* 入力欄・小さなボタン：わく → うすい灰色の地 */
+.search-input { border-color: transparent; background: var(--card); box-shadow: var(--shadow-1); }
+.search-input:focus { border-color: var(--accent); }
+.qty, .minus, .sound-toggle { border-color: transparent; background: var(--gray-1); }
+.history-cancel, .qty-dialog-close, .size-cancel, .confirm-back, .receipt-close, .review-dialog-close {
+  border-color: transparent;
+  background: var(--gray-1);
+}
+.history-status { border-color: transparent; }
+
+/* 一覧の点線 → うすい1本線（点線は にぎやかに見えるため） */
+.cart-list li,
+.history-list li,
+.review-dialog-list li,
+.month-list li { border-bottom: 1px solid var(--line); }
+
+/* 色の切りかえの「青」は出さない（11/22 会議「青は使わない」・前に保存した人のために 色そのものは残す） */
+#theme-blue { display: none; }
+/* 選んでいない見出しの字は こい灰色（オレンジは 選んでいる見出しだけ） */
+.tab:not(.is-active) { color: var(--text); }
+/* 見出しの字は こい灰色に（オレンジの字は 値段・数・選んでいる所に のこす） */
+.popular-title, .cart-title, .order-title, .history-title, .review-dialog-name, .month-receipt-title,
+.cal-month, .chart-title, .point-title, .order-usual-title, #qty-dialog-name, #size-dialog-name { color: var(--text); }
+
+/* ===== 🎫 季節の4枚（カード249・11/23 先生の決定） =====
+   カードの上に その季節の絵（point-season）、下に「集めたカード 〇／4」と 4つの小さい札（point-album）。
+   マスの形は 今のまま（パズルか マスかは 11/24 に生徒が選ぶ）。季節の色は うすく（字は こい灰色のまま・青は使わない） */
+.point-card[data-season="spring"], .point-album-item[data-season="spring"] { --season-bg: #fde4ea; }
+.point-card[data-season="summer"], .point-album-item[data-season="summer"] { --season-bg: #fff0b3; }
+.point-card[data-season="autumn"], .point-album-item[data-season="autumn"] { --season-bg: #fbdcc3; }
+.point-card[data-season="winter"], .point-album-item[data-season="winter"] { --season-bg: #ece8e2; }
+.point-season {
+  flex: 1 1 100%;
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  background: var(--season-bg, var(--gray-1));
+  border-radius: var(--radius-s);
+}
+.point-season-art {             /* 絵の場所（絵ができたら <img> を入れる。今は 仮の絵） */
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  font-size: 44px;
+  line-height: 1;
+  background: rgba(255, 255, 255, .7);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.point-season-art img { width: 100%; height: 100%; object-fit: cover; }
+.point-season-name { font-size: var(--fs-l); font-weight: 700; }
+.point-album {
+  flex: 1 1 100%;
+  order: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.point-album-label { margin: 0; font-size: var(--fs-s); font-weight: 700; white-space: nowrap; }
+.point-album-count { font-size: var(--fs-l); color: var(--accent-dark); font-variant-numeric: tabular-nums; }
+.point-album-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.point-album-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: var(--fs-s);
+  color: var(--gray-3);
+  background: var(--gray-1);
+  border-radius: var(--radius-pill);
+}
+.point-album-item span { filter: grayscale(1); opacity: .5; }   /* まだ集めていない札は 絵も うすく */
+.point-album-item.is-got { color: var(--text); font-weight: 700; background: var(--season-bg); }
+.point-album-item.is-got span { filter: none; opacity: 1; }
+.point-album-item.is-now { color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+.point-album-item.is-now span { filter: none; opacity: 1; }
+@media (max-width: 599px) {
+  .point-season-art { width: 56px; height: 56px; font-size: 34px; }
+}
+/* ===== いちばん上の帯（カード250・11/23 先生「開いたら すぐ使いたい機能が使えるのが いちばん大事」） =====
+   左に 見出し、右に 📅 日付（date-chip）・🔍（search-toggle）・⚙️（dev-toggle）。白い帯で スクロールしても上に残る
+   日付の窓（date-pop）・さがす欄（search-box）・⚙️の中（dev-panel）は 押したときだけ 帯の下に開く */
+.tabbar {
+  z-index: 20;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--card);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+}
+.tabbar .tab { min-width: 0; min-height: 48px; padding: 0 14px; }
+.tabbar-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.date-chip,
+.icon-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  font: inherit;
+  color: var(--text);
+  background: var(--gray-1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.date-chip { gap: 6px; padding: 0 14px; font-size: var(--fs-s); font-weight: 700; white-space: nowrap; }
+.icon-btn { width: 48px; padding: 0; font-size: 20px; }
+.date-chip[aria-expanded="true"],
+.icon-btn[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.date-chip:focus-visible,
+.icon-btn:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+/* 開く所：帯の下に 横いっぱい */
+.tabbar .search { flex: 1 1 100%; }
+.date-pop,
+.dev-panel { flex: 1 1 100%; max-height: 60vh; overflow-y: auto; }
+.search[hidden], .date-pop[hidden], .dev-panel[hidden] { display: none !important; }
+.date-pop .dates { padding: 4px 0 0; }
+.dev-panel { padding: 4px 0 8px; border-top: 1px solid var(--line); }
+.dev-panel .breadcrumb,
+.dev-panel .theme-switch { padding-left: 0; padding-right: 0; justify-content: flex-start; }
+.dev-panel .site-header,
+.dev-panel .trial-steps { margin-left: 0; margin-right: 0; box-shadow: none; background: var(--bg); }
+/* 人気は 上から外した（hidden） */
+.popular[hidden] { display: none !important; }
+/* 注文の確認の窓の「はじめに」の1行 */
+.confirm-noshow { margin: 8px 0 0; font-size: var(--fs-xs); color: var(--sub); }
+
+/* ⚙️ に 持ち主へのお知らせが あるときの 小さな「!」（カード257・グループの設定が まだ など。お知らせは ⚙️ の中） */
+.icon-btn.has-note { position: relative; }
+.icon-btn.has-note::after {
+  content: "!";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: #c9500d;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+}
+
+/* ===== 品のカードを ひとまわり小さく（カード260・11/23 17時 先生・案A） =====
+   写真を 低く（横長 2:1）して、iPad 縦（820px）で 3列×4段＝約12品が見えるように。
+   字（名前・値段）と 小盛り・大盛りのボタン（44px 以上）は 今の大きさのまま。絵文字の仮の写真も 小さめに */
+.photo { aspect-ratio: 5 / 2; font-size: 52px; }
+.menu { gap: 10px 16px; padding-top: 8px; }
+.info { padding: 6px 56px 6px 12px; }
+/* 記号（A など）は 名前と 同じ行に（1行ぶん 低くなる） */
+.info .item-code { display: inline; margin-right: 6px; font-weight: 700; color: var(--sub); }
+.info .name { display: inline; }
+.info .price { display: block; margin-top: 2px; }
+
+/* ===== 「♡ おいしそう 12」（カード262・11/23 先生「ハートだけだと意味が分かりにくい」） =====
+   写真の 左下に 横長の小さいボタン（高さ 44px）。押したあとは「♥」と うすいピンクの地で、押したと分かる。
+   小盛り・大盛り（灰色の地・カードの下）と まちがえないように、写真の上に のせ、白い地＋ピンクの ♡ にする */
+.item { container-type: inline-size; }            /* 写真の高さ（カードのはば × 2/5）を 下の計算に使う */
+.like {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px 0 10px;
+  font-size: var(--fs-s);
+  color: var(--text);
+  background: rgba(255, 255, 255, .95);
+  border: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .15);
+}
+@supports (top: 1cqw) {
+  .like { top: calc(40cqw - 50px); left: 6px; }   /* 写真（5:2）の 左下のはし */
+}
+.like-heart { font-size: var(--fs-m); line-height: 1; color: #d23a5a; }
+.like-label { font-size: var(--fs-xs); font-weight: 700; }
+.like-count { font-size: var(--fs-s); font-weight: 700; font-variant-numeric: tabular-nums; }
+.like[aria-pressed="true"] { background: #fde4ea; box-shadow: inset 0 0 0 2px #d23a5a, 0 1px 4px rgba(0, 0, 0, .15); }
+
+/* 今月の注文の「⚠ 来なかった 〇回」（カード268・⚙️プログラム が 最小限で。見た目は 🎨デザイン へ） */
+.month-noshow { margin: 8px 0 0; font-size: var(--fs-s, 14px); font-weight: bold; color: #8a1c12; }
+.month-noshow[hidden] { display: none; }
+/* カートの [小][普][大]（カード273・⚙️プログラム が 最小限で）：iPad 縦の 下の カートは 1行に 入る 小さい札。右の欄（1024px〜）は 押しやすい 44px のまま */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .cart-size-buttons { padding: 2px; gap: 2px; }
+  .cart-size-btn { min-width: 34px; min-height: 34px; padding: 0 6px; }
+}
+/* ===== 季節の絵の台紙（カード266・仮の絵 4枚・生徒の絵ができたら 入れかえ） =====
+   絵（3:2・上に季節の絵とお弁当・下半分は うすい無地）を 横いっぱいに敷き、下半分に マス20（5×4）を重ねる。
+   絵が無い・読めないときは 台紙は ただの入れものになり、今までの形（マスだけ）のまま */
+.point-board { flex: 1 1 100%; order: 1; }
+.point-title { order: 0; }
+.point-now { order: 2; }
+.point-board:has(.point-board-img) {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  max-width: 720px;
+  border-radius: var(--radius-s);
+  overflow: hidden;
+  container-type: inline-size;
+}
+.point-board-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.point-board:has(.point-board-img) .point-stamps {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 48%;
+  bottom: 6%;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  place-items: center;
+  gap: 0;
+}
+.point-board:has(.point-board-img) .point-stamp {
+  width: clamp(28px, 7.5cqw, 52px);
+  height: clamp(28px, 7.5cqw, 52px);
+  font-size: clamp(12px, 3cqw, 20px);
+  color: #9a8f82;
+  background: rgba(255, 255, 255, .55);
+  border: 2px dashed #d9c9b4;
+}
+.point-board:has(.point-board-img) .point-stamp.is-on {
+  font-size: clamp(16px, 4.5cqw, 28px);
+  background: #fff;
+  border: 2px solid var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .15);
+}
+/* 大きな絵が出ているときは、上の 小さな仮の絵（🌸🌻🍁⛄）は かくす（季節の名前は のこす） */
+.point-card:has(.point-board-img) .point-season-art { display: none; }
+
+/* 「−」が 大盛りのボタンに かぶる（カード266・1.8 の確かめ：とんかつ弁当 など）：
+   名前が1行の カードは、同じ段の 2行の カードに 合わせて 高くなるのに、小盛り・大盛りの行は 中身の すぐ下に あり、
+   カードの 下から 64px の「−」が その行に かぶっていた → カードを 縦の flex にし、小盛り・大盛りの行を いつも 下のはしに */
+.item { display: flex; flex-direction: column; }
+.item > .item-add { flex: 1 1 auto; }
+/* ===== 「⚡ いつもの」を 上の帯の 日付の となりに（カード270・11/23 18時 先生「横長で 余白が目立って もったいない」） =====
+   上の帯の 📅🔍⚙️ の行の 左に、1行の 横長ボタン「⚡ いつもの｜からあげ弁当 大盛り ×1｜450円」。名前が長いときは …で切る。
+   その行の 空いている 左を使う（iPad 縦・横・PC）。スマホ（599px まで）は 帯の中で 1行ぶん まるごと使う */
+.tabbar-actions { flex: 1 0 auto; max-width: 100%; justify-content: flex-end; }  /* 見出しは ちぢめない（入らなければ 次の行へ） */
+.tabbar .order-usual {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 0;
+  max-width: 520px;
+  margin: 0 auto 0 0;               /* 左に よせる（📅🔍⚙️ は 右のまま） */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  text-align: left;
+  background: var(--card);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-pill);
+  box-shadow: none;
+}
+.tabbar .order-usual[hidden] { display: none; }
+.tabbar .order-usual-title { flex: 0 0 auto; font-size: var(--fs-s); color: var(--text); }
+.tabbar .order-usual-items { flex: 1 1 auto; min-width: 0; font-size: var(--fs-s); }
+.tabbar .order-usual-price { flex: 0 0 auto; font-size: var(--fs-s); color: var(--accent-dark); }
+.tabbar .order-usual-go { display: none; }   /* 「カートに入れる ›」は 1行に入らないので 出さない（押せることは わくで 分かる） */
+@media (max-width: 599px) {
+  .tabbar-actions { flex-wrap: wrap; }
+  .tabbar .order-usual { flex: 1 1 100%; max-width: none; margin: 0; }
+}
+
+/* ===== 小盛り・大盛り・おいしそう を 小さく／名前は 2行まで／写真を 大きく（カード272・11/23 18時 先生） =====
+   名前と値段が いちばん目立つように、ボタンの字は 14px・高さ 38px（指で押せる・ボタンの あいだに すきま 10px）。
+   おいしそうは 写真の上の 小さい札（高さ 32px・字 13px）。名前は 必ず 2行まで（長い名前は …で切る・全部の名前は 読み上げの名前に ある）。
+   ボタンが 小さくなった分、写真を 5:2 → 7:3 に 高くする */
+.size-buttons { gap: 10px; padding: 0 10px 8px; }
+.size-btn { min-height: 38px; font-size: 14px; font-weight: 700; }
+.minus { width: 36px; height: 36px; font-size: var(--fs-m); }
+.item.has-size-buttons .minus { bottom: 54px; }
+.photo { aspect-ratio: 7 / 3; }   /* 260番の 5:2 より 高く。iPad 縦で 4段（約12品）を まもる高さ */
+.like { min-height: 32px; padding: 0 10px 0 8px; gap: 3px; }
+.like-heart { font-size: 15px; }
+.like-label, .like-count { font-size: 13px; }
+@supports (top: 1cqw) {
+  .like { top: calc(42.9cqw - 38px); left: 6px; }   /* 写真（7:3）の 左下のはし */
+}
+/* 名前は 2行まで：記号（A など）は 左に よせ、名前の箱を 2行で 切る */
+.info .item-code { float: left; margin-right: 6px; }
+.info .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.info .price { clear: both; }
+
+/* 「⚡ いつもの」の 長押し（カード276・⚙️プログラム が 最小限で）：押している間 左から 色が たまる。下へ スクロールしたら かくす */
+.tabbar .order-usual {
+  background-image: linear-gradient(color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent) 28%, transparent));
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+}
+.tabbar .order-usual { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; } /* iPad の 長押しで 字の えらび・メニューが 出ない（Safari だけが わかる 書き方も） */
+.tabbar .order-usual.is-holding { background-size: 100% 100%; transition: background-size var(--usual-hold-ms, 1s) linear; }
+.tabbar .order-usual.is-scroll-hidden { display: none; }
+/* ===== iPhone で くずれない・カートを 小さく・ボタンを もう一回り 小さく（カード277・11/23 19時 先生） ===== */
+/* ① 小盛り・大盛り・おいしそう を もう一回り 小さく（iPad でも） */
+.size-btn { min-height: 34px; font-size: 13px; }
+.item.has-size-buttons .minus { bottom: 50px; }
+.like { min-height: 28px; padding: 0 8px 0 6px; }
+.like-heart { font-size: 13px; }
+.like-label, .like-count { font-size: 12px; }
+@supports (top: 1cqw) {
+  .like { top: calc(42.9cqw - 34px); }          /* 写真（7:3）の 左下 */
+}
+/* ③ カート（iPad 縦・iPhone の 下の帯）：1品を 1行に（名前 ×数・小普大・金額・−・×）。名前が 長いときは …で切る */
+@media (max-width: 1023px) {
+  #order-total .cart-list li { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 6px 0; }
+  #order-total .cart-list li > span:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  #order-total .cart-list li:has(.cart-size-swipe, .cart-size-buttons) > span:first-child { flex: 1 1 auto; }
+  #order-total .cart-size-buttons { flex: 0 0 auto; }
+  #order-total .cart-size-btn { min-width: 30px; min-height: 32px; padding: 0 6px; font-size: 13px; }
+  #order-total .cart-list li > .cart-price { flex: 0 0 auto; font-size: var(--fs-s); }
+  #order-total .cart-minus { flex: 0 0 auto; width: 32px; height: 32px; min-width: 32px; min-height: 32px; font-size: 16px; }
+}
+/* ② ④ iPhone（はば 599px まで）：写真の わくを はばに 合わせて 高く（仮の絵が 切れない）・上の帯と カートの帯を 低く */
+@media (max-width: 599px) {
+  .item .photo { aspect-ratio: 16 / 10; font-size: 40px; }
+  .photo img { object-fit: cover; }
+  @supports (top: 1cqw) {
+    .like { top: calc(62.5cqw - 34px); left: 4px; }   /* 写真（16:10）の 左下 */
+  }
+  .like-label { display: none; }                      /* せまいので ♡ と 数だけ（読み上げは「おいしそう（〇人）」） */
+  .tabbar { padding: 6px 10px; gap: 6px; }
+  .tabbar .tab { min-height: 40px; padding: 0 12px; font-size: 15px; }
+  .date-chip, .icon-btn { min-height: 40px; }
+  .icon-btn { width: 40px; font-size: 18px; }
+  .date-chip { font-size: 14px; padding: 0 10px; }
+  #order-total.cart { padding: 6px 10px; gap: 6px; min-height: 0 !important; align-content: flex-start; }  /* 帯の 最低の高さ（148px）を 外す */
+  #order-total .cart-toggle { min-height: 40px; }
+  #order-total .cart-hold { min-height: 44px; }
+  #order-total .cart-confirm { margin: 0; padding: 0; }
+  #order-total .cart-list li:has(.cart-size-swipe, .cart-size-buttons) > .cart-size-buttons { margin-right: 0; }
+}
+
+/* 🎤進行 11/23：hidden の付いたものは かならず かくす（1.10 で .item { display:flex } が [hidden] に 勝って 見出しで しぼれなくなった） */
+.item[hidden], [hidden] { display: none !important; }
+
+/* 「⚡ いつもの」の 長押しの 輪と「長押しで注文」（カード280・⚙️プログラム が 最小限で。輪は カートの 長押しと 同じ hold-turn） */
+.tabbar .order-usual-go { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--sub); white-space: nowrap; } /* 12px 以上（カード315） */
+.order-usual-ring { --hold-p: 0; display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--hold-p) * 1%), var(--gray-2) 0); }
+.order-usual.is-holding .order-usual-ring { animation: hold-turn var(--usual-hold-ms, .8s) linear forwards; }
+/* iPhone でも 12px のまま（カード315：10px は 小さすぎる） */
+/* ===== 季節の絵の パズル（カード279・11/23 先生の決定・11/22 Aさんの試作が もと） =====
+   台紙の 絵の上に 20この ピース（5×4）。たまった数だけ ピースが はまって 絵が 見え、まだの ピースは うすい灰色の パズルの形。
+   新しく はまった ピースは 一瞬 光る。絵が 無い・読めないときは 今までの マスの形（?pointlook=grid でも マス） */
+.point-puzzle { display: none; }
+.point-card.is-puzzle .point-board:has(.point-board-img) .point-stamps { display: none; }
+.point-card.is-puzzle .point-board:has(.point-board-img) .point-puzzle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+}
+.point-piece {
+  position: relative;
+  background: #e6e2dc;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9);
+}
+/* パズルの でっぱり（左と上）。前の ピースの 上に のるので、はまった ピースの 上にも 灰色の でっぱりが 見え、パズルの形に なる。
+   いちばん左の列・いちばん上の段には 付けない。白い ふちで となりの 灰色の ピースとの さかいも 見える */
+.point-piece::before,
+.point-piece::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  aspect-ratio: 1;
+  background: #e6e2dc;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .9);
+}
+.point-piece::before { width: 20%; left: -10%; top: 50%; transform: translateY(-50%); }
+.point-piece::after { width: 15%; top: -11%; left: 50%; transform: translateX(-50%); }
+.point-piece:nth-child(5n+1)::before,
+.point-piece:nth-child(-n+5)::after { display: none; }
+/* はまった ピース：灰色が 消えて 絵が 見える */
+.point-piece.is-on { background: transparent; box-shadow: none; }
+.point-piece.is-on::before,
+.point-piece.is-on::after { display: none; }
+.point-piece.is-new { animation: piece-glow 1.2s ease-out; }
+@keyframes piece-glow {
+  0% { background: rgba(255, 255, 255, .85); box-shadow: inset 0 0 0 3px #fff, 0 0 16px 6px rgba(255, 214, 102, .9); }
+  100% { background: transparent; box-shadow: none; }
+}
+/* 20 で 完成：季節の 名前を 目立たせる（「🎉 春のカード 完成！」） */
+.point-card.is-complete .point-season-name { color: var(--accent-dark); }
+
+/* 音の組（カード282・⚙️プログラム が 最小限で）：えらんでいる 組 */
+.sound-set[aria-pressed="true"] { border-color: var(--accent) !important; color: var(--accent-dark); font-weight: bold; }
+
+/* カートの いちばん上の お知らせの 帯（カード283・⚙️プログラム が 最小限で。見た目は 🎨デザイン へ）：注文が 止まった わけ・注文済み */
+.cart-alert { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: bold; line-height: 1.4; background: #fde8e6; color: #8a1c12; }
+.cart-alert[data-result="done"] { background: #e6f4ea; color: #1e6b34; }
+.cart-alert[hidden] { display: none; }
+/* カード305 ④：「授業中は 注文しないでね」（カートの 長押しで注文の 上・止めはしない） */
+.cart-note { margin: 0 0 6px; font-size: var(--fs-s); font-weight: bold; line-height: 1.4; color: var(--sub); text-align: center; }
+.cart-note[hidden] { display: none; }
+
+/* ===== 字と ボタンを 大手の 注文アプリくらいに（カード288・11/24 0時 先生「他のアプリと比べても 文字や ボタンが 大きすぎる」） =====
+   字の 大きさの 決まり（タイプスケール）。iPhone を もとに、iPad・PC は その 約1.1倍。いちばん小さい字も 12〜13px（読める大きさ）
+   ・品の名前 15px（やや太）・記号 13px・値段 17px 太字・小盛り／大盛り 13px の 線だけの 小さい ボタン（高さ 30px）
+   ・おいしそう 12px・見出し 14px・📅 と いつもの 13px・カート 14px。写真は カードの 高さの 半分 以上 */
+:root {
+  --t-name: 16px; --t-code: 14px; --t-price: 18px; --t-btn: 13px; --t-like: 12px;
+  --t-tab: 15px; --t-chip: 14px; --t-cart: 15px;
+}
+@media (max-width: 599px) {
+  :root { --t-name: 15px; --t-code: 13px; --t-price: 17px; --t-tab: 14px; --t-chip: 13px; --t-cart: 14px; }
+}
+/* 品の カード */
+.info { padding: 6px 44px 6px 10px; }
+.info .name { font-size: var(--t-name); font-weight: 600; line-height: 1.35; }
+.info .item-code { font-size: var(--t-code); }
+.info .price { margin-top: 2px; font-size: var(--t-price); font-weight: 700; }
+.size-buttons { gap: 8px; padding: 0 8px 8px; }
+.size-btn { min-height: 30px; font-size: var(--t-btn); font-weight: 600; background: transparent; border: 1px solid var(--gray-2); }
+.minus { width: 30px; height: 30px; font-size: 16px; }
+.item.has-size-buttons .minus { bottom: 44px; }
+.qty { min-width: 28px; height: 28px; font-size: 14px; }
+.like { min-height: 24px; padding: 0 8px 0 6px; }
+.like-heart, .like-label, .like-count { font-size: var(--t-like); }
+/* 写真を 大きく：iPad・PC は 16:10、iPhone は 6:5（カードの 高さの 半分 以上） */
+.photo { aspect-ratio: 16 / 10; }
+@supports (top: 1cqw) { .like { top: calc(62.5cqw - 30px); left: 6px; } }
+@media (max-width: 599px) {
+  .item .photo { aspect-ratio: 6 / 5; font-size: 40px; }
+  @supports (top: 1cqw) { .like { top: calc(83.3cqw - 30px); left: 4px; } }
+}
+/* 上の帯 */
+.tabbar .tab { min-height: 36px; padding: 0 12px; font-size: var(--t-tab); }
+.date-chip, .icon-btn { min-height: 36px; }
+.icon-btn { width: 36px; font-size: 16px; }
+.date-chip { font-size: var(--t-chip); }
+.tabbar .order-usual { min-height: 36px; padding: 0 12px; border-width: 1px; }
+.tabbar .order-usual-title, .tabbar .order-usual-items, .tabbar .order-usual-price { font-size: var(--t-chip); }
+/* カート */
+#order-total .cart-list li > span:first-child,
+#order-total .cart-list li > .cart-price { font-size: var(--t-cart); }
+#order-total .cart-toggle { font-size: var(--t-cart); }
+#order-total .cart-sum .cart-count { font-size: var(--t-cart); }
+#order-total .cart-sum .cart-price { font-size: 20px; }
+#order-total .cart-hold { font-size: var(--t-cart); }
+
+/* ===== カード294：「何と交換できるか」・交換ボタン・頼んだ（まだ）・使用済みカードの重ね（293番と組み） =====
+   ・いちばん上の1行（point-exchange-note）：iPad・スマホは スタンプの横に 場所がないので カードの上に
+   ・20個たまったら #point-card.is-ready で「🎁 交換する」が オレンジで目立つ／頼んだあとは is-pending で 黄色の帯
+   ・使用済みのカードは 小さくして 重ね、今のカードの 左（iPad 横・PC）か 上（iPad 縦・スマホ）に置く。今のカードが 前に出る */
+.point-wallet {
+  max-width: calc(var(--page-max) - 40px);
+  margin: var(--sp-5) auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+@media (max-width: 1219px) { .point-wallet { margin-left: 20px; margin-right: 20px; } }
+.point-wallet:has(> .point-card[hidden]) { display: none; }
+.point-wallet > .point-card { flex: 1 1 auto; min-width: 0; max-width: none; margin: 0; }
+
+.point-exchange-note {
+  order: -2;
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--fs-m);
+  font-weight: 700;
+  color: var(--text);
+}
+.point-exchange-goal { color: var(--accent-dark); font-variant-numeric: tabular-nums; }
+.point-exchange-reward { color: var(--accent-dark); }
+
+.point-exchange { order: -1; flex: 1 1 100%; }
+.point-exchange[hidden] { display: none; }
+.point-exchange-btn {
+  display: none;
+  width: 100%;
+  max-width: 420px;
+  min-height: 56px;
+  padding: 0 var(--sp-4);
+  font: inherit;
+  font-size: var(--fs-l);
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+  cursor: pointer;
+}
+.point-card.is-ready .point-exchange-btn { display: block; animation: point-exchange-pop 1.6s ease-in-out infinite; }
+.point-card.is-pending .point-exchange-btn { display: none; }
+.point-exchange-btn:active { transform: scale(.97); }
+.point-exchange-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+@keyframes point-exchange-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .point-card.is-ready .point-exchange-btn { animation: none; } }
+.point-card.is-ready { box-shadow: 0 0 0 3px var(--accent), var(--shadow-1); }
+
+.point-exchange-status {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: var(--fs-s);
+  font-weight: 700;
+  color: var(--text);
+  background: #fff4c2;
+  border-radius: var(--radius-s);
+}
+.point-exchange-status[hidden] { display: none; }
+.point-exchange-no { font-size: var(--fs-l); font-variant-numeric: tabular-nums; }
+.point-exchange-hint { display: block; margin-top: 2px; font-size: var(--fs-xs); font-weight: normal; color: var(--sub); }
+.point-card.is-pending { box-shadow: 0 0 0 3px #f2c94c, var(--shadow-1); }
+
+/* 使用済みの束：小さいカード（3:2）を 少しずつ ずらして 重ねる */
+.point-used {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding-top: var(--sp-2);
+}
+.point-used[hidden] { display: none; }
+.point-used-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.point-used-card {
+  position: relative;
+  width: 84px;
+  aspect-ratio: 3 / 2;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  background: var(--season-bg, var(--accent-soft));
+  border-radius: var(--radius-s);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .12);
+  filter: grayscale(.5);
+  opacity: .85;
+  transform: rotate(-4deg);
+}
+.point-used-card + .point-used-card { margin-top: -30px; }        /* 下の札が 少し見えるように 重ねる */
+.point-used-card:nth-child(even) { transform: rotate(3deg); }
+.point-used-card::after {                                         /* 「済」の判子 */
+  content: "済";
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #b3261e;
+  padding: 2px 3px;
+  border: 2px solid #b3261e;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .7);
+}
+.point-used-card[data-season="spring"] { --season-bg: #fde4ea; }
+.point-used-card[data-season="summer"] { --season-bg: #fff0b3; }
+.point-used-card[data-season="autumn"] { --season-bg: #fbdcc3; }
+.point-used-card[data-season="winter"] { --season-bg: #ece8e2; }
+.point-used-label { margin: 0; font-size: var(--fs-xs); color: var(--sub); white-space: nowrap; }
+.point-used-count { font-size: var(--fs-s); color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* iPad 縦・スマホ：束は カードの上に 横ならびで重ねる */
+@media (max-width: 1023px) {
+  .point-wallet { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+  .point-used { flex-direction: row; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-1); }
+  .point-used-list { flex-direction: row; }
+  .point-used-card { width: 66px; font-size: 20px; }
+  .point-used-card + .point-used-card { margin-top: 0; margin-left: -40px; }
+}
+@media (max-width: 599px) {
+  .point-exchange-note { font-size: var(--fs-s); }
+  .point-exchange-btn { max-width: none; }
+}
+
+/* ===== カード299：「残り〇個」を 値段の となりに 小さく（11/24 先生と生徒「右上の 注文した数の丸と かさなって 見えない」） =====
+   写真の上の札（.item[data-left]::after）は やめる。値段（.price）の すぐ後ろの span.left-tag に「残り〇個」
+   値段より 小さい字・うすい灰色の丸い札。3個以下（is-few）は 赤で 目立たせる */
+.item[data-left]::after { content: none; display: none; }
+.item[data-left] .leftover-label { top: 8px; }           /* 赤い札が なくなったので 🏪 の札は 元の場所へ */
+.info .price:has(+ .left-tag:not([hidden])) { display: inline-block; }
+.left-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  font-size: var(--t-code, 13px);
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--sub);
+  background: var(--gray-1, #efedea);
+  border-radius: var(--radius-pill);
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+.left-tag.is-few { color: #fff; background: var(--danger); }
+/* カード364：まとめの上限（いっしょに 数える 品）は「🔗 カレー 残り6食」。同じ まとめは 同じ 色（まとめごとに ちがう 色・青は 使わない）。
+   色だけに たよらず 文（🔗・まとめの 名前）でも 分かる。少ない（is-few）ときも 色は そのまま、赤い わくで 知らせる */
+.left-tag.is-group { color: #fff; background: #8a4b14; }
+.left-tag.is-group[data-group="1"] { background: #2e6b4a; }
+.left-tag.is-group[data-group="2"] { background: #9c2f62; }
+.left-tag.is-group[data-group="3"] { background: #6b5a12; }
+.left-tag.is-group.is-few { box-shadow: 0 0 0 2px var(--danger); }
+.left-tag[hidden] { display: none; }
+.item.is-soldout .left-tag { display: none; }
+@media (max-width: 599px) {
+  .left-tag { margin-left: 4px; padding: 0 6px; font-size: 12px; }
+}
+
+/* ===== カード316：押す所を 44px 以上に（注文の画面・見た目の大きさは そのまま） =====
+   やり方：ボタンの まわりに 透明な ふち（border・--hb たて／--hx よこ）を 足して、押せる所だけ 広げる。
+   ・色は ふちの内がわ（padding-box）だけに ぬる（background-clip）。ふちの分は 負の margin で もどすので、並びは 動かない
+   ・もとの 線（border）は 内がわの 影（inset box-shadow）で かく。丸みは ふちの分 大きくして、見た目の 丸みを そろえる
+   ・となりの 押す所と かさならないように、ふちは すきまの 半分まで（上の帯 8px → 4px ずつ） */
+.tabbar .tab, .date-chip, .icon-btn, .tabbar .order-usual, #order-total .cart-toggle,
+.size-btn, .minus, .like, #order-total .cart-size-btn, #order-total .cart-minus {
+  --hb: 0px; --hx: 0px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: var(--hb) var(--hx);
+  background-clip: padding-box;
+  margin-block: calc(-1 * var(--hb));
+  min-height: 44px;   /* ふちを 入れた 外の大きさ（box-sizing: border-box なので 中は もとの大きさ） */
+}
+.icon-btn, .minus { margin-inline: calc(-1 * var(--hx)); }
+/* 上の帯（たて 36px → 44px） */
+.tabbar .tab, .date-chip, .tabbar .order-usual { --hb: 4px; }
+.tabbar .tab { min-width: 44px; }   /* 「丼」は 字が 1つで せまい */
+.icon-btn { --hb: 4px; --hx: 4px; width: 44px; }
+.tabbar .order-usual { box-shadow: inset 0 0 0 1px var(--accent); }
+/* 品の カード：小盛り／大盛り（30px）・−（30×30）・♡ おいしそう（24px） */
+.size-btn { box-shadow: inset 0 0 0 1px var(--gray-2); border-width: 6px 0 8px; margin-block: -6px -8px; }
+.size-buttons { margin-top: 6px; }   /* 小盛り／大盛りの 押す所が 品を押す所（item-add）に かさならないように 6px あける */
+.minus { --hb: 7px; --hx: 7px; width: 44px; height: 44px; }
+.item.has-size-buttons .minus { bottom: 52px; }   /* 小盛り／大盛りの 押す所と かさならないように 8px 上へ */
+.like { --hb: 10px; box-shadow: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .18)); }
+.like[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #d23a5a; }
+/* カード376：押したあとも ふち（押す所を 広げる 透明な 10px）は 透明の まま。上の .like[aria-pressed="true"] の border-color（赤）が
+   この ふちに 効いて 赤い 太い 外枠が 残っていた。押した しゅんかんの 赤い 輪は app.js の popLike（outline が 広がって 消える・のこらない） */
+.like, .like[aria-pressed="true"] { border-color: transparent; }
+/* 12/9 先生「ピンクが 赤い線の 外に はみ出している」：上の（カード262）.like[aria-pressed="true"] の background（まとめ書き）が
+   background-clip を border-box に もどしていて、うすいピンクが 透明な ふち（10px）まで ぬられていた。押したあとも ふちの 内がわだけ ぬる */
+.like[aria-pressed="true"] { background-clip: padding-box; }
+/* カート（iPad 縦・iPhone の 下の帯）：小／普／大・−・× は よこ 44px、たては ふちで 44px（見た目 32px） */
+@media (max-width: 1023px) {
+  #order-total .cart-size-btn { --hb: 6px; min-width: 44px; }
+  #order-total .cart-minus { --hb: 6px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; border-radius: calc(var(--radius) + 6px); box-shadow: inset 0 0 0 2px var(--line); }
+  #order-total .cart-minus.cart-remove { box-shadow: inset 0 0 0 2px var(--gray-2); }
+  #order-total .cart-size-btn { border-radius: calc(var(--radius-s) + 6px); }
+  #order-total .cart-size-buttons { gap: 4px; }
+}
+/* iPhone：上の帯は 40px なので ふちは 2px。カートの 1品は 2行（上：名前と金額／下：小普大・−・×） */
+@media (max-width: 599px) {
+  .tabbar .tab, .date-chip { --hb: 2px; }
+  .icon-btn { --hb: 2px; --hx: 2px; width: 44px; }
+  #order-total .cart-toggle { --hb: 2px; border-radius: 18px; }
+  #order-total.cart .cart-list li { flex-wrap: wrap; row-gap: 2px; }
+  #order-total.cart .cart-list li > span:first-child { flex: 1 1 calc(100% - 90px); }   /* 1行目：名前と 金額 */
+  #order-total.cart .cart-list li > .cart-price { order: 1; margin-left: auto; }
+  #order-total.cart .cart-list li > .cart-size-buttons { order: 2; margin-right: auto; }  /* 2行目：小普大（左）・−・×（右） */
+  #order-total.cart .cart-list li > .cart-minus { order: 3; }
+}
+
+/* カード372（11/27 役の通し B1・B5・⚙️プログラムが いちばん少しの 形で・見た目は 🎨デザイン へ） */
+/* B1：カートの 帯に ⛔ の お知らせ（cart-sticky）が 出ても 横に はみ出さない（帯を 折り返して お知らせは 1行 ぜんぶ・字は 折り返す）。
+   前は お知らせが 帯の 横に ならんで ページが 横に 広がり、そのあと 出る 引換券の 右が 切れていた */
+@media (max-width: 1023px) {  /* 帯の 形の カート（1024px より せまい）だけ。PC は 横の 箱なので そのまま */
+  #order-total.cart:has(> .cart-sticky:not([hidden])) { flex-wrap: wrap; }
+  #order-total > .cart-sticky { flex: 1 1 100%; order: -1; min-width: 0; max-width: 100%; box-sizing: border-box; }
+}
+.cart-sticky-row { display: flex; align-items: flex-start; gap: 8px; min-width: 0; overflow-wrap: anywhere; word-break: normal; }
+.cart-sticky-text { flex: 1 1 auto; min-width: 0; }
+.cart-sticky-close { flex: 0 0 auto; min-width: 44px; min-height: 44px; }
+dialog.pickup-dialog { max-width: 100vw; }
+/* B5：iPhone の はばでは「🔗 カレー 残り3食」の 札を 値段の 下の 行に 出し、右の「−」ボタンに かからない はばで 折り返す */
+@media (max-width: 599px) {
+  .info .left-tag.is-group { display: table; margin: 2px 0 0; max-width: calc(100% - 44px); white-space: normal; }
+}
+/* カード372 やり直し（11/27 🎤進行の 見た目の点検 0342）：✕ が 27×23px だった → どこでも 44px（ほかの 決まりに 負けない よう #order-total から） */
+#order-total .cart-sticky .cart-sticky-close, .cart-sticky .cart-sticky-close { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 18px; border-radius: 22px; }
+/* iPhone で 開いた カートの 一覧が 上の 帯（📅・🔍・📣）に かからない よう、高さの 上限を 画面の 3割（260px まで）に。中は スクロール */
+@media (max-width: 599px) {
+  #order-total.cart.is-open .cart-list, #order-total.cart.is-open .cart-list:empty + .cart-empty { max-height: min(30vh, 260px); }
+}
+
+/* カード380（11/27 放課後「スマホだと 字が 見切れる・箱に 入りきらない」）：iPhone（はば 599px まで）
+   ・品の 名前は カードの はば いっぱいに 出して、2行で 切らない（「ミックス①弁当（チキン南蛮・…）」も ぜんぶ 読める）
+   ・「−」は 値段の 行の 右（名前の 右を あけない）。値段の 行は「−」の 高さに そろえる
+   ・分類の 見出しは 1行に おさめる（字を 13px・すきまを 小さく。「おにぎりとパック」が 切れない・横に スクロール しない） */
+@media (max-width: 599px) {
+  .info { padding-right: 10px; padding-bottom: 8px; }
+  .info .name { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; overflow-wrap: anywhere; }
+  .info .price { min-height: 30px; line-height: 30px; padding-right: 40px; }
+  .minus { bottom: 8px; }
+  .tabs { gap: 4px; }
+  .tabbar .tab { flex: 1 1 auto; min-width: 44px; padding: 0 6px; font-size: 13px; }
+}
+
+/* ===== カード383：ポイントカード 案A「実績画面」（見本 ディスプロ進行/レビュー/案/ポイントカード/ポイントカード_案.html?plan=A の 見た目）=====
+   今の カードの マス・バー・数・季節の 絵は 出さず、モザイク（20この マス）・🔑 のこり・選んだ マスの ひとこと・「🔑 この マスを 開ける」。色は 暖色だけ */
+.point-card.is-mosaic .point-stamps, .point-card.is-mosaic .point-bar, .point-card.is-mosaic .point-now,
+.point-card.is-mosaic .point-board-img, .point-card.is-mosaic .point-puzzle, .point-card.is-mosaic .point-season { display: none; }
+.point-card.is-mosaic .point-board { flex: 1 1 100%; }
+.point-mosaic { --mz-cover: #cfc9c2; --mz-cover-dark: #b3aca4; --mz-accent: #e8590c; --mz-accent-dark: #b54100; --mz-soft: #ffe8d6; }
+.mosaic-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 10px; }
+.mosaic-big { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mosaic-of { font-size: 16px; font-weight: 700; color: var(--sub, #6b625a); }
+.mosaic-opened { font-size: 14px; font-weight: 700; color: var(--sub, #6b625a); } /* カード393：開けた マスの 数は 小さく（大きい 数字は ポイント） */
+.mosaic-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: 15px; font-weight: 700; border-radius: 999px; background: var(--mz-soft); color: var(--mz-accent-dark); }
+.mosaic-grid { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(8, 1fr); gap: 4px; aspect-ratio: 3 / 4; width: 100%; max-width: 420px; margin: 0 auto; }
+.mosaic-tile { position: relative; appearance: none; min-width: 0; min-height: 0; border: 0; padding: 0; border-radius: 8px; cursor: pointer; font: inherit; background-color: var(--mz-cover); background-repeat: no-repeat; overflow: hidden; }
+.mosaic-tile:not(.is-open)::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(255, 255, 255, .18) 10px 20px); }
+.mosaic-no { position: absolute; left: 6px; top: 4px; font-size: 12px; font-weight: 700; color: rgba(60, 50, 40, .6); }
+.mosaic-q { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 14px; font-size: 20px; font-weight: 800; color: rgba(255, 255, 255, .9); }
+.mosaic-tile.is-open .mosaic-q, .mosaic-tile.is-open .mosaic-no { display: none; }
+.mosaic-tile.is-new { animation: mosaic-pop .5s ease-out; }
+@keyframes mosaic-pop { from { filter: brightness(1.8); transform: scale(.9); } to { filter: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mosaic-tile.is-new { animation: none; } }
+.mosaic-tile[aria-pressed="true"] { outline: 4px solid var(--mz-accent); outline-offset: 1px; z-index: 1; }
+.mosaic-tile:focus-visible { outline: 4px solid var(--mz-accent-dark); outline-offset: 1px; }
+.mosaic-pick { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #faf8f5; border: 1px solid var(--line, #e4ded6); }
+.mosaic-pick p { margin: 0; font-size: 15px; }
+.mosaic-pick .mosaic-cond { margin-top: 4px; font-size: 13px; color: var(--sub, #6b625a); }
+.mosaic-open { display: block; margin: 10px auto 0; min-height: 48px; padding: 0 20px; font: inherit; font-size: 17px; font-weight: 800; color: #fff; background: var(--mz-accent); border: 0; border-radius: 999px; cursor: pointer; }
+.mosaic-open:disabled { background: var(--mz-cover-dark); cursor: default; }
+.mosaic-open[hidden] { display: none; }
+
+/* カード390（役の通し 4回目 B3・3回目 B1）：iPhone で カートの 帯に ⛔ の お知らせ（cart-alert）が 出ると、
+   ①お知らせが 帯の 1行に ならんで「〇個 〇円」の 箱が はば 0 に なり、字が 右へ はみ出していた（ページの はば 430px）
+   ②下の お知らせ（toast）が 1行の まま（556px）で ページを ひろげていた（473px）
+   → お知らせは 帯の 上の 1行を まるごと 使う（字は 折りかえす）・toast も 画面の はばの 中で 折りかえす */
+@media (max-width: 1023px) { /* 下の 帯の 形の ときだけ（PC・iPad 横の 右の 欄は 縦に ならぶので かえない） */
+  #order-total.cart:has(> .cart-alert:not([hidden])) { flex-wrap: wrap; }
+  #order-total > .cart-alert:not([hidden]) { flex: 1 1 100%; order: -1; min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+}
+.toast { max-width: calc(100vw - 24px); box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+
+/* カード401（役の通し 5回目 B4）：iPhone で なかまの タブの 字が「すべ／て」「カレ／ー」と 2行に 折れない ように。
+   字は 折り返さず、タブの はばは 字に あわせる（すきまも 少し つめる）。入りきらない 小さい 画面は 横に すべらせる（.tabs は もともと overflow-x: auto） */
+@media (max-width: 599px) {
+  .tabs { gap: 3px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabbar .tab { flex: 0 0 auto; padding: 0 5px; white-space: nowrap; }
+}
+/* 小さい iPhone（375px）でも 6つの タブが 1行に 入りきる ように、すきまを もう少し つめる */
+@media (max-width: 380px) {
+  .tabs { gap: 2px; }
+  .tabbar .tab { padding: 0 3px; }
+}
+/* カード402（役の通し 5回目 B5）：「⚠ 注文したら かならず…」の 字が 画面の 左はしに くっつかない ように、
+   下の「注文したもの」（.history）の 箱と 同じ 左右の すきま・同じ はばに そろえる（広い 画面では まん中） */
+.noshow-note {
+  box-sizing: border-box;
+  max-width: calc(var(--page-max) - 40px);
+  margin: 12px auto 0;
+  padding: 0 20px;   /* 外の すきまではなく 内の すきまに（PC で となりに カートが ある ときも 左はしに くっつかない） */
+  line-height: 1.6;
+}
+
+/* カード403（402 で 気づいた）：メニューの 下の「売り切れ 〇品（…）」の 字が PC で 画面の 左はしに くっつかない ように、
+   すぐ下の ⚠ の お知らせ（.noshow-note・カード402）と 同じ はば・同じ 左右の すきまに そろえる */
+.soldout-summary {
+  box-sizing: border-box;
+  max-width: calc(var(--page-max) - 40px);
+  margin: 12px auto 0;
+  padding: 0 20px;
+  line-height: 1.6;
+}

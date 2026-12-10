@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>先生の請求（封筒用）</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="請求.css">
+</head>
+<!-- 先生の請求の封筒用（カード127 の見た目・動きは ⚙️プログラム カード126）。名前・注文はすべて架空の見本
+     ・上の操作（bill-bar）は印刷には出ない：🖨 印刷する（bill-print）・月（bill-month）・形（bill-layout：one＝A4 に1人分／four＝A4 に4人分）
+     ・形は bill-pages に data-layout="one" か "four" を付ける（four は 2×2 に並び、切り取り線が出る）
+     ・先生1人分：article.bill-slip（bill-slip-〇）＝ 月 bs-month・名前 bs-name・明細の表（日付 bs-date・記号 bs-code・金額 bs-yen）・合計 bs-total（いちばん大きく）・受け取り ✓ の欄 bs-receipt
+     ・明細が多いときは 4人分の形では字が小さくなる（1人分の形をすすめる） -->
+<body class="bills">
+  <div class="bill-bar" id="bill-bar">
+    <nav class="breadcrumb" aria-label="パンくずリスト"><ol><li><span id="crumb-home">ホーム</span></li><li><span>事務室</span></li><li><span aria-current="page">先生の請求</span></li></ol></nav>
+    <h1 class="bill-title">💴 先生の請求（封筒用）　<span class="bill-sub">4人・合計 8,300円</span></h1>
+    <div class="bill-controls">
+      <button class="bill-print" id="bill-print" type="button">🖨 印刷する</button>
+      <label class="bill-field">月 <input id="bill-month" type="month" value="2026-11"></label>
+      <div class="bill-seg" id="bill-layout" role="radiogroup" aria-label="形">
+        <button type="button" role="radio" data-value="one" aria-checked="false">A4 に1人分</button>
+        <button type="button" role="radio" data-value="four" aria-checked="true">A4 に4人分（切って貼る）</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bill-pages" id="bill-pages" data-layout="four">
+    <section class="bill-page">
+      <article class="bill-slip" id="bill-slip-1">
+        <header class="bs-head"><span class="bs-month">2026年 11月分</span><span class="bs-name">先生 A</span></header>
+        <table class="bs-table">
+          <thead><tr><th>日付</th><th>記号</th><th>金額</th></tr></thead>
+          <tbody>
+            <tr><td class="bs-date">11/4</td><td class="bs-code">A</td><td class="bs-yen">500円</td></tr>
+            <tr><td class="bs-date">11/6</td><td class="bs-code">AA</td><td class="bs-yen">500円</td></tr>
+            <tr><td class="bs-date">11/10</td><td class="bs-code">R</td><td class="bs-yen">500円</td></tr>
+            <tr><td class="bs-date">11/12</td><td class="bs-code">N</td><td class="bs-yen">550円</td></tr>
+            <tr><td class="bs-date">11/17</td><td class="bs-code">CC</td><td class="bs-yen">600円</td></tr>
+            <tr><td class="bs-date">11/18</td><td class="bs-code">F</td><td class="bs-yen">500円</td></tr>
+          </tbody>
+        </table>
+        <p class="bs-total"><span class="bs-total-label">合計（6回）</span><span class="bs-total-yen">3,150<small>円</small></span></p>
+        <div class="bs-receipt"><span class="bs-check" aria-hidden="true"></span><span>受け取り</span><span class="bs-line">月　　日</span><span class="bs-line bs-sign">印</span></div>
+      </article>
+      <article class="bill-slip" id="bill-slip-2">
+        <header class="bs-head"><span class="bs-month">2026年 11月分</span><span class="bs-name">先生 B</span></header>
+        <table class="bs-table">
+          <thead><tr><th>日付</th><th>記号</th><th>金額</th></tr></thead>
+          <tbody>
+            <tr><td class="bs-date">11/5</td><td class="bs-code">H</td><td class="bs-yen">550円</td></tr>
+            <tr><td class="bs-date">11/11</td><td class="bs-code">BB</td><td class="bs-yen">400円</td></tr>
+            <tr><td class="bs-date">11/13</td><td class="bs-code">I</td><td class="bs-yen">500円</td></tr>
+          </tbody>
+        </table>
+        <p class="bs-total"><span class="bs-total-label">合計（3回）</span><span class="bs-total-yen">1,450<small>円</small></span></p>
+        <div class="bs-receipt"><span class="bs-check" aria-hidden="true"></span><span>受け取り</span><span class="bs-line">月　　日</span><span class="bs-line bs-sign">印</span></div>
+      </article>
+      <article class="bill-slip" id="bill-slip-3">
+        <header class="bs-head"><span class="bs-month">2026年 11月分</span><span class="bs-name">先生 C</span></header>
+        <table class="bs-table">
+          <thead><tr><th>日付</th><th>記号</th><th>金額</th></tr></thead>
+          <tbody>
+            <tr><td class="bs-date">11/2</td><td class="bs-code">U</td><td class="bs-yen">600円</td></tr>
+            <tr><td class="bs-date">11/9</td><td class="bs-code">DD</td><td class="bs-yen">500円</td></tr>
+            <tr><td class="bs-date">11/16</td><td class="bs-code">SO</td><td class="bs-yen">100円</td></tr>
+            <tr><td class="bs-date">11/16</td><td class="bs-code">SW</td><td class="bs-yen">100円</td></tr>
+            <tr><td class="bs-date">11/18</td><td class="bs-code">P</td><td class="bs-yen">500円</td></tr>
+          </tbody>
+        </table>
+        <p class="bs-total"><span class="bs-total-label">合計（5回）</span><span class="bs-total-yen">1,800<small>円</small></span></p>
+        <div class="bs-receipt"><span class="bs-check" aria-hidden="true"></span><span>受け取り</span><span class="bs-line">月　　日</span><span class="bs-line bs-sign">印</span></div>
+      </article>
+      <article class="bill-slip" id="bill-slip-4">
+        <header class="bs-head"><span class="bs-month">2026年 11月分</span><span class="bs-name">先生 D</span></header>
+        <table class="bs-table">
+          <thead><tr><th>日付</th><th>記号</th><th>金額</th></tr></thead>
+          <tbody>
+            <tr><td class="bs-date">11/6</td><td class="bs-code">O</td><td class="bs-yen">450円</td></tr>
+            <tr><td class="bs-date">11/10</td><td class="bs-code">M</td><td class="bs-yen">500円</td></tr>
+            <tr><td class="bs-date">11/12</td><td class="bs-code">EP</td><td class="bs-yen">450円</td></tr>
+            <tr><td class="bs-date">11/18</td><td class="bs-code">AA</td><td class="bs-yen">500円</td></tr>
+          </tbody>
+        </table>
+        <p class="bs-total"><span class="bs-total-label">合計（4回）</span><span class="bs-total-yen">1,900<small>円</small></span></p>
+        <div class="bs-receipt"><span class="bs-check" aria-hidden="true"></span><span>受け取り</span><span class="bs-line">月　　日</span><span class="bs-line bs-sign">印</span></div>
+      </article>
+    </section>
+  </div>
+<!-- 動き（カード137）：選んだ月の 本当の明細を作る -->
+<script src="データ/メニュー.js" defer></script>
+<script src="data.js" defer></script>
+<script src="請求.js" defer></script>
+</body>
+</html>

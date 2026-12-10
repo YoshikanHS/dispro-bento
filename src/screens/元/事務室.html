@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>事務室の画面（案A）</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="事務室.css">
+<script src="スイッチ.js"></script><!-- 比べるスイッチ（先生の分を売り上げに入れるか・カード151） -->
+<script src="色.js"></script><!-- 注文の画面で選んだ色（カード248：オレンジ・緑・赤系）を この画面にも -->
+</head>
+<!-- 案A「タブで切りかえる」：日付の下のタブで「人ごと・品ごと・みんなの感想」を切りかえる（カード50）。比べる案B は 事務室_案B.html（左右に並べる） -->
+<body class="office">
+  <nav class="breadcrumb" id="breadcrumb" aria-label="パンくずリスト">
+    <ol>
+      <li><span id="crumb-home">ホーム</span></li>
+      <li><span id="crumb-current" aria-current="page">事務室</span></li>
+    </ol>
+  </nav>
+  <!-- 🧭 試す流れの帯（カード171・試作だけ。出さないときは style.css の --trial-steps を none に）。トップの手順と同じ言葉 -->
+  <!-- 注文が0件のときの案内（カード176・試作だけ）。出す・かくすは style.css が :has() で決める（JS なし）。171番の帯と同じ形・同じ切り方（--trial-steps） -->
+
+  <header class="site-header">
+    <span class="office-badge">🏫 事務室の画面・案A「タブで切りかえる」</span>
+    <h1 class="site-title">注文の数とお金</h1>
+    <a class="office-labels" id="office-labels" role="button" tabindex="0">🏷 食札</a><!-- 食札を印刷する画面（カード124） -->
+    <p class="site-lead">その日の注文の数と、お金を払ったかを確かめる画面です</p>
+  </header>
+
+  <main class="office-main">
+    <!-- 日付を選ぶ所（動きは ⚙️プログラム・カード33） -->
+    <div class="office-datebar">
+      <button class="office-date-step" id="office-date-prev" type="button" aria-label="前の日">◀</button>
+      <label for="office-date">日付</label>
+      <input class="office-date-input" id="office-date" type="date" value="2026-11-18">
+      <button class="office-date-step" id="office-date-next" type="button" aria-label="次の日">▶</button>
+      <!-- 今日の注文を止める／再開する（カード71）。止めているときは is-stopped を付け、文字を「⏸ 止めています（押すと再開）」にする（動きは ⚙️プログラム・カード63） -->
+      <button class="office-stop" id="office-stop" type="button" aria-pressed="false">⏸ 今日の注文を止める</button>
+      <!-- 🧪 練習モードの オン／オフ（カード351・352）。事務室だけが 切りかえる。オンのあいだ aria-pressed="true" -->
+      <button class="office-practice" id="office-practice" type="button" aria-pressed="false">🧪 練習モード：オフ</button>
+    </div>
+    <!-- 🧪 練習中の帯（カード352）：オンのあいだだけ出す -->
+    <p class="office-practice-band" id="office-practice-band" role="status" hidden>🧪 練習モード中です。生徒は しめ切りに関係なく 今日の分を 注文できます。注文は 本当に 入ります（FAX・食数・売り上げにも 入る）。練習の あとは「🧪 練習の注文を ぜんぶ消す」で 取り消します（今日の うちだけ・日付が かわると 自動で オフ）</p>
+
+    <!-- 見方のタブ（カード50）。選んでいるタブに aria-selected="true"、ほかの中身（panel-〇〇）には hidden（切りかえる動きは ⚙️プログラム・カード51）
+         ・👤 人ごと（tab-person → panel-person）：注文した人・品と個数・金額・支払済／未払いの札・「支払済にする」「取り消す」
+         ・🍱 品ごと（tab-item → panel-item）：品ごとの数の表
+         ・⭐ みんなの感想（tab-review → panel-review）：56・57番 -->
+    <div class="office-tabs" role="tablist" aria-label="見方">
+      <button class="office-tab" id="tab-person" type="button" role="tab" aria-selected="true" aria-controls="panel-person">👤 人ごと</button>
+      <button class="office-tab" id="tab-item" type="button" role="tab" aria-selected="false" aria-controls="panel-item">🍱 品ごと</button>
+      <button class="office-tab" id="tab-review" type="button" role="tab" aria-selected="false" aria-controls="panel-review">⭐ みんなの感想</button>
+      <button class="office-tab" id="tab-sales" type="button" role="tab" aria-selected="false" aria-controls="panel-sales">💴 売り上げ</button><!-- カード239 -->
+      <button class="office-tab" id="tab-bill" type="button" role="tab" aria-selected="false" aria-controls="panel-bill">🧾 月末の請求</button>
+      <button class="office-tab" id="view-calendar" type="button" role="tab" aria-selected="false" aria-controls="panel-calendar">📅 カレンダー</button>
+    </div>
+
+    <div class="office-panel" id="panel-person" role="tabpanel" aria-labelledby="tab-person">
+    <!-- 注文の一覧。li の data-status に状態（仮：未払い／支払済／受け取り済／取り消し）。
+         「支払済にする」（office-paid）は未払いの行だけ。押すと状態の行を足す（動きは ⚙️プログラム・カード33）
+         カード44：注文した人（order-person・中身は架空の見本。本物の名前は書かない）と、「取り消す」（office-cancel-〇〇・取り消しの行には office-cancel-space）を足した（動きはカード45） -->
+    <!-- 🧪 練習の注文（カード352）：練習モードの注文だけ。🧪 付きで出す。本物の一覧・FAX・食数には 入らない。オフで 練習の注文も 無い日は hidden -->
+    <section class="office-section practice-box" id="practice-box" aria-labelledby="practice-title" hidden>
+      <div class="practice-head">
+        <h2 id="practice-title">🧪 練習の注文 <span class="practice-count" id="practice-count">0件</span></h2>
+        <button class="office-practice-clear" id="office-practice-clear" type="button">🧪 練習の注文を ぜんぶ消す</button>
+      </div>
+      <p class="practice-hint">練習中は 注文の 時間の 制限が なくなるだけ。注文は ふつうと 同じに 入ります（残り・控え・FAX・食数・売り上げ）。練習の あとは「ぜんぶ消す」で 取り消してね</p>
+      <ul class="order-list practice-list" id="practice-list"></ul>
+    </section>
+    <section class="office-section" aria-labelledby="orders-title">
+      <h2 id="orders-title">👤 人ごと（注文の一覧）</h2>
+      <ul class="order-list" id="order-list">
+        <li data-status="未払い" data-order="1">
+          <span class="order-no">No.1</span><span class="order-person">1年1組 3番</span><span class="order-items">からあげ弁当×2</span><span class="order-price">900円</span>
+          <span class="history-status">未払い</span><button class="office-paid" type="button" data-order="1">支払済にする</button><button class="office-cancel" id="office-cancel-1" type="button" data-order="1">取り消す</button>
+        </li>
+        <li data-status="支払済" data-order="2">
+          <span class="order-no">No.2</span><span class="order-person">2年3組 12番</span><span class="order-items">親子丼×1、おにぎり×2</span><span class="order-price">690円</span>
+          <span class="history-status">支払済</span><span class="office-paid-space"></span><button class="office-cancel" id="office-cancel-2" type="button" data-order="2">取り消す</button>
+        </li>
+        <li data-status="支払済" data-order="3">
+          <span class="order-no">No.3</span><span class="order-person">2年4組 9番</span><span class="entered-by">事務室が入力</span><span class="order-items">カツカレー×1</span><span class="order-price">500円</span>
+          <span class="history-status">支払済</span><span class="office-paid-space"></span><button class="office-cancel" id="office-cancel-3" type="button" data-order="3">取り消す</button>
+        </li>
+        <li data-status="取り消し" data-order="4">
+          <span class="order-no">No.4</span><span class="order-person">1年2組 20番</span><span class="order-items">うどん×1</span><span class="order-price">350円</span>
+          <span class="history-status">取り消し</span><span class="office-paid-space"></span><span class="office-cancel-space"></span>
+        </li>
+        <li data-status="未払い" data-order="5">
+          <span class="order-no">No.5</span><span class="order-person">3年1組 7番</span><span class="order-items">からあげ弁当×1、うどん×1</span><span class="order-price">800円</span>
+          <span class="history-status">未払い</span><button class="office-paid" type="button" data-order="5">支払済にする</button><button class="office-cancel" id="office-cancel-5" type="button" data-order="5">取り消す</button>
+        </li>
+        <li data-status="支払済" data-order="6">
+          <span class="order-no">No.6</span><span class="order-person">2年1組 5番</span><span class="order-items">おにぎり×1</span><span class="order-price">120円</span>
+          <span class="history-status">支払済</span><span class="office-paid-space"></span><button class="office-cancel" id="office-cancel-6" type="button" data-order="6">取り消す</button>
+        </li>
+      </ul>
+    </section>
+    <!-- 🧑‍💼 代わりに注文（カード92・⚙️プログラム が最小限で足した。見た目は 🎨デザイン にお願いしたい）
+         iPad を忘れた生徒の分を、事務室が入力する。クラス（office-order-class）・出席番号（office-order-no）・品（office-order-item）・
+         量（office-order-size）・個数（office-order-qty）を選んで「注文に足す」（office-order）。上で選んだ日の分になる -->
+    <section class="office-section" aria-labelledby="office-order-title">
+      <h2 id="office-order-title">🧑‍💼 代わりに注文</h2>
+      <p class="limit-hint">iPad を忘れた人の分を入力します。上で選んだ日の注文になります</p>
+      <!-- カード94：入れる所を、上限（68番）の表とそろえた白い箱にした。それぞれの欄の上に小さな名前（form-label）。id は前のまま -->
+      <div class="form-box">
+        <div class="form-row">
+          <label class="form-field"><span class="form-label">クラス</span><input class="limit-input form-input w-class" id="office-order-class" type="text" placeholder="1年1組"></label>
+          <label class="form-field"><span class="form-label">出席番号</span><input class="limit-input form-input w-no" id="office-order-no" type="number" inputmode="numeric" min="1" placeholder="番"></label>
+          <label class="form-field"><span class="form-label">品</span><select class="limit-input form-input w-item" id="office-order-item"></select></label>
+          <label class="form-field"><span class="form-label">量</span><select class="limit-input form-input w-size" id="office-order-size">
+            <option value="normal">普通</option><option value="small">小盛り</option><option value="large">大盛り</option>
+          </select></label>
+          <label class="form-field"><span class="form-label">個数</span><input class="limit-input form-input w-qty" id="office-order-qty" type="number" inputmode="numeric" min="1" max="3" value="1"></label>
+        </div>
+        <div class="limit-actions">
+          <button class="limit-save" id="office-order" type="button">注文に足す</button>
+          <p class="limit-message" id="office-order-message" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⏸ 止まっている人（カード98・動きは ⚙️プログラム カード97）。受け取りに来なかった日が 30日で3回 になった人
+         1人分は li.noshow-row（noshow-row-〇）＝ クラス＋番号（noshow-who）・来なかった日（noshow-days の中に <span>11/10</span>）・
+         担任に知らせる札（noshow-notify）・「来なかった」を直す（noshow-fix-〇）・「解除する」（noshow-release-〇）
+         直した・解除した記録は、下の noshow-log に1行ずつ（新しいものが上）。中身はすべて架空の見本 -->
+    <section class="office-section noshow-box" id="noshow-box" aria-labelledby="noshow-title">
+      <!-- 中身（noshow-list・noshow-log の行）は 事務室.js が作る（カード137：見本の行を消して 1つにした） -->
+      <h2 id="noshow-title">⏸ 止まっている人</h2>
+      <p class="limit-hint">受け取りに来なかった日が 30日で3回 になると、その人のお弁当の注文が止まります。話を聞いてから「解除する」を押してください</p>
+      <ul class="noshow-list" id="noshow-list"></ul>
+      <p class="noshow-log-title">直した記録</p>
+      <ul class="noshow-log" id="noshow-log"></ul>
+    </section>
+    </div>
+
+    <div class="office-panel" id="panel-item" role="tabpanel" aria-labelledby="tab-item" hidden>
+    <!-- 品ごとの数。取り消しの注文は数に入れない。中身は架空の見本（本当の数は ⚙️プログラム が summary-body・summary-total に入れる）
+         カード44：まだ払っていない数を tr の data-unpaid に入れると、その行がオレンジで目立つ（0 なら目立たない）
+         カード74：弁当屋さんの表と同じ列にした。品・小盛り・普通・大盛り（td.size。0 と「—」は is-zero でうすく。量を選べない品は「—」）・合計（td.num）・未払い（td.unpaid）・金額
+         売り切れの品は tr に is-soldout を付け、品の名前のあとに <span class="soldout-tag">売り切れ</span>。合計の行は summary-total-small／normal／large／count／unpaid／price
+         （「そのうち支払済」の列 summary-total-paid はやめた。事務室.js の作り方は ⚙️プログラム に直してもらう） -->
+    <section class="office-section" aria-labelledby="summary-title">
+      <h2 id="summary-title">🍱 品ごとの数</h2>
+      <table class="summary-table" id="summary-table">
+        <thead>
+          <tr><th scope="col">品</th><th scope="col">小盛り</th><th scope="col">普通</th><th scope="col">大盛り</th><th scope="col">合計</th><th scope="col">未払い</th><th scope="col">金額</th></tr>
+        </thead>
+        <tbody id="summary-body">
+          <tr data-unpaid="3"><td>からあげ弁当</td><td class="size is-zero">0</td><td class="size">2</td><td class="size">1</td><td class="num">3</td><td class="unpaid">3</td><td>1,350円</td></tr>
+          <tr data-unpaid="0"><td>親子丼</td><td class="size is-zero">0</td><td class="size">1</td><td class="size is-zero">0</td><td class="num">1</td><td class="unpaid">0</td><td>450円</td></tr>
+          <tr data-unpaid="1" class="is-soldout"><td>かつ丼<span class="soldout-tag">売り切れ</span></td><td class="size is-zero">0</td><td class="size">1</td><td class="size">1</td><td class="num">2</td><td class="unpaid">1</td><td>1,000円</td></tr>
+          <tr data-unpaid="0"><td>カツカレー</td><td class="size is-zero">0</td><td class="size is-zero">0</td><td class="size">1</td><td class="num">1</td><td class="unpaid">0</td><td>500円</td></tr>
+          <tr data-unpaid="1"><td>うどん</td><td class="size">1</td><td class="size is-zero">0</td><td class="size is-zero">0</td><td class="num">1</td><td class="unpaid">1</td><td>350円</td></tr>
+          <tr data-unpaid="0"><td>おにぎり</td><td class="size is-zero">—</td><td class="size">3</td><td class="size is-zero">—</td><td class="num">3</td><td class="unpaid">0</td><td>360円</td></tr>
+        </tbody>
+        <tfoot>
+          <tr id="summary-total"><td>合計</td><td class="size" id="summary-total-small">1</td><td class="size" id="summary-total-normal">7</td><td class="size" id="summary-total-large">3</td><td class="num" id="summary-total-count">11</td><td class="unpaid" id="summary-total-unpaid">5</td><td id="summary-total-price">4,010円</td></tr>
+        </tfoot>
+      </table>
+      <p class="office-note">※ 数と金額は架空の見本です。取り消した注文は数に入りません</p>
+    </section>
+
+    <!-- 今日の上限（カード68）。事務室が朝に「今日はカレー6個まで」と入れると、その数で売り切れになる。弁当屋さんの画面にも同じ上限が見える前提
+         ・品ごとの入力は limit-〇〇（数字。空なら上限なし）。行は limit-row-〇〇
+         ・「保存」（limit-save）を押したら、limit-message に「保存しました」などを出す
+         ・入れてある値（からあげ弁当 10・カツカレー 6）と「今日の注文」の数は架空の見本。本当の値と保存の動きは ⚙️プログラム -->
+    <section class="office-section" aria-labelledby="limit-title">
+      <h2 id="limit-title">📦 作れる数</h2>
+      <p class="limit-hint">「いつもの数」は 毎日の数（空なら 上限なし）。「この日だけ」は 上で選んだ日だけ 変える数（空なら いつもの数）。その数で 売り切れになります。弁当屋さんの画面と 同じ数です</p>
+      <div class="make-limits" id="make-limits"></div><!-- 中は 作れる数.js が作る（カード237） -->
+    </section>
+
+    <!-- 📅 行事の日（カード80・⚙️プログラム が最小限で足した。見た目は 🎨デザイン にお願いしたい）
+         日付（event-date）と名前（event-name）を入れて「行事の日にする」（event-add）。もう行事の日なら「もどす」になる
+         これからの行事の日の一覧は event-list -->
+    <section class="office-section" aria-labelledby="event-title">
+      <h2 id="event-title">📅 行事の日</h2>
+      <p class="limit-hint">行事の日にすると、注文の画面でその日は注文できなくなります</p>
+      <!-- カード94：入れる所を、上限（68番）の表とそろえた白い箱にした。それぞれの欄の上に小さな名前（form-label）。id は前のまま -->
+      <div class="form-box">
+        <div class="form-row">
+          <label class="form-field"><span class="form-label">日付</span><input class="limit-input form-input w-date" id="event-date" type="date"></label>
+          <label class="form-field form-grow"><span class="form-label">行事の名前</span><input class="limit-input form-input" id="event-name" type="text" placeholder="例：体育大会"></label>
+        </div>
+        <div class="limit-actions">
+          <button class="limit-save" id="event-add" type="button">行事の日にする</button>
+          <p class="limit-message" id="event-message" role="status"></p>
+        </div>
+        <p class="form-label event-list-title">これからの行事の日</p>
+        <ul class="event-list" id="event-list"></ul>
+      </div>
+    </section>
+    </div>
+
+    <div class="office-panel" id="panel-review" role="tabpanel" aria-labelledby="tab-review" hidden>
+    <!-- ⭐ みんなの感想（カード56）。カード50で「⭐ みんなの感想」タブ（panel-review）の中に入れた。
+         中身は架空の見本。本当の数は ⚙️プログラム（カード57）が review-summary に入れる
+         1品の形：li.review-row ＞ 品の名前（review-name）・星の平均（review-avg ＋ 星の帯 review-bar の --avg に 0〜5）・件数（review-count）・ハッシュタグ（review-tags の中に <span>#おすすめ 2</span>） -->
+    <section class="office-section" id="office-reviews" aria-labelledby="reviews-title">
+      <h2 id="reviews-title">⭐ みんなの感想</h2>
+      <ul class="review-summary" id="review-summary">
+        <li class="review-row">
+          <span class="review-name">からあげ弁当</span>
+          <span class="review-score"><span class="review-bar" style="--avg: 4.5" aria-hidden="true"></span><span class="review-avg">★4.5</span><span class="review-count">（4件）</span></span>
+          <span class="review-tags"><span>#おすすめ 3</span><span>#ボリューム満点 2</span><span>#また食べたい 2</span></span>
+        </li>
+        <li class="review-row">
+          <span class="review-name">親子丼</span>
+          <span class="review-score"><span class="review-bar" style="--avg: 4.0" aria-hidden="true"></span><span class="review-avg">★4.0</span><span class="review-count">（2件）</span></span>
+          <span class="review-tags"><span>#また食べたい 1</span><span>#コスパよし 1</span></span>
+        </li>
+        <li class="review-row">
+          <span class="review-name">野菜カレー</span>
+          <span class="review-score"><span class="review-bar" style="--avg: 3.0" aria-hidden="true"></span><span class="review-avg">★3.0</span><span class="review-count">（1件）</span></span>
+          <span class="review-tags"><span>#ヘルシー 1</span></span>
+        </li>
+      </ul>
+      <p class="office-note">※ 星とハッシュタグは架空の見本です。だれが書いたかは残しません</p>
+    </section>
+    </div>
+
+    <div class="office-panel" id="panel-sales" role="tabpanel" aria-labelledby="tab-sales" hidden>
+      <!-- 💴 売り上げ（カード239・11/23 先生「売り上げの確認などが できる画面」。⚙️プログラムの いちばん少しの形。見た目は 🎨デザイン にお願い）
+           ・今日／今月 の切りかえ sales-range（button[data-range]・aria-pressed）。「今日」は 上で選んだ日、「今月」は その日の月
+           ・合計 sales-total-yen・sales-total-count（弁当屋さんの売り上げと同じ：生徒の 受け取り済）
+           ・品ごと sales-bars（中は JS で作る：li.sales-bar ＞ 名前・横棒 .sales-bar-fill（--w）・個数と金額。多い順）
+           ・先生の分 sales-staff（月末に請求・取り消し以外）・請求済み／まだ sales-bills（その月の先生ごと） -->
+      <section class="office-section" aria-labelledby="sales-title">
+        <h2 id="sales-title">💴 売り上げ</h2>
+        <div class="sales-range" id="sales-range" role="group" aria-label="見る はんい">
+          <button type="button" class="sales-range-btn" data-range="day" aria-pressed="true" id="sales-range-day">今日</button>
+          <button type="button" class="sales-range-btn" data-range="month" aria-pressed="false" id="sales-range-month">今月</button>
+        </div>
+        <p class="sales-total"><span class="sales-total-label" id="sales-total-label">今日の 売り上げ</span>
+          <strong id="sales-total-yen">0円</strong>（<span id="sales-total-count">0</span>個）</p>
+        <p class="limit-hint">売り上げは 受け取り済の 生徒の注文（弁当屋さんの画面の 売り上げと 同じ）。先生の分は 下に 別に</p>
+        <ul class="sales-bars" id="sales-bars"></ul>
+        <p class="sales-empty" id="sales-empty" hidden>まだ 受け取り済の注文は ありません</p>
+        <p class="sales-staff-line" id="sales-staff">🏫 先生の分（月末に請求）0個・0円</p>
+        <p class="sales-bills" id="sales-bills"></p>
+      </section>
+    </div>
+    <div class="office-panel" id="panel-bill" role="tabpanel" aria-labelledby="tab-bill" hidden>
+      <!-- 💴 月末の請求（カード126・⚙️プログラムの いちばん少しの形。見た目は 🎨デザイン にお願い）
+           ・月を選ぶ bill-month・先生ごとの まとまり bill-list（中は JS で作る：li.bill-person ＞ 名前・回数・合計・明細の表・「請求した」bill-done-〇）
+           ・全部の合計 bill-total・CSV で書き出す bill-csv -->
+      <p class="bill-bar">
+        <label>月 <input type="month" id="bill-month"></label>
+        <button type="button" id="bill-csv">⬇ CSV で書き出す</button>
+        <a class="bill-print-link" id="bill-print" role="button" tabindex="0">✉ 封筒用の明細</a><!-- 封筒用の請求.html（127番）を開く。選んだ月を ?month= で渡す（カード135） -->
+        <span id="bill-message" role="status"></span>
+      </p>
+      <ul class="bill-list" id="bill-list"></ul>
+      <p class="bill-total">ぜんぶで <strong id="bill-total">0円</strong></p>
+      <p class="bill-empty" id="bill-empty" hidden>この月の先生の注文は ありません</p>
+    </div>
+    <div class="office-panel" id="panel-calendar" role="tabpanel" aria-labelledby="view-calendar" hidden>
+      <!-- 📅 カレンダー（カード89）。1か月のカレンダーで日を選ぶと、その日の集計に切りかわる（動きは ⚙️プログラム）
+           ・月の名前 cal-month・前後の月 cal-prev／cal-next
+           ・日のマス cal-day-YYYY-MM-DD（その日の個数 cal-count と金額 cal-yen を小さく）。選んでいる日は is-selected＋aria-pressed="true"・今日は is-today・土日 is-sat／is-sun・行事 is-event・まだ来ていない日 is-future
+           ・下の「売り上げの折れ線グラフ」は sales-chart の中に svg を入れる（横＝日、たて＝円）。いまの svg は見本の数
+           中身はすべて架空の見本（11月） -->
+      <div class="cal">
+        <div class="cal-head">
+          <button class="cal-step" id="cal-prev" type="button" aria-label="前の月">◀</button>
+          <h2 class="cal-month" id="cal-month">2026年 11月</h2>
+          <button class="cal-step" id="cal-next" type="button" aria-label="次の月">▶</button>
+        </div>
+        <div class="cal-week" aria-hidden="true"><span class="is-sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="is-sat">土</span></div>
+        <div class="cal-grid" id="cal-grid">
+          <button class="cal-day is-sun" id="cal-day-2026-11-01" type="button" aria-pressed="false"><span class="cal-date">1</span></button>
+          <button class="cal-day" id="cal-day-2026-11-02" type="button" aria-pressed="false"><span class="cal-date">2</span><span class="cal-count">9個</span><span class="cal-yen">4,230円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-03" type="button" aria-pressed="false"><span class="cal-date">3</span><span class="cal-count">12個</span><span class="cal-yen">5,640円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-04" type="button" aria-pressed="false"><span class="cal-date">4</span><span class="cal-count">10個</span><span class="cal-yen">4,700円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-05" type="button" aria-pressed="false"><span class="cal-date">5</span><span class="cal-count">14個</span><span class="cal-yen">6,580円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-06" type="button" aria-pressed="false"><span class="cal-date">6</span><span class="cal-count">8個</span><span class="cal-yen">3,760円</span></button>
+          <button class="cal-day is-sat" id="cal-day-2026-11-07" type="button" aria-pressed="false"><span class="cal-date">7</span></button>
+          <button class="cal-day is-sun" id="cal-day-2026-11-08" type="button" aria-pressed="false"><span class="cal-date">8</span></button>
+          <button class="cal-day" id="cal-day-2026-11-09" type="button" aria-pressed="false"><span class="cal-date">9</span><span class="cal-count">11個</span><span class="cal-yen">5,170円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-10" type="button" aria-pressed="false"><span class="cal-date">10</span><span class="cal-count">13個</span><span class="cal-yen">6,110円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-11" type="button" aria-pressed="false"><span class="cal-date">11</span><span class="cal-count">9個</span><span class="cal-yen">4,230円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-12" type="button" aria-pressed="false"><span class="cal-date">12</span><span class="cal-count">15個</span><span class="cal-yen">7,050円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-13" type="button" aria-pressed="false"><span class="cal-date">13</span><span class="cal-count">12個</span><span class="cal-yen">5,640円</span></button>
+          <button class="cal-day is-sat" id="cal-day-2026-11-14" type="button" aria-pressed="false"><span class="cal-date">14</span></button>
+          <button class="cal-day is-sun" id="cal-day-2026-11-15" type="button" aria-pressed="false"><span class="cal-date">15</span></button>
+          <button class="cal-day" id="cal-day-2026-11-16" type="button" aria-pressed="false"><span class="cal-date">16</span><span class="cal-count">10個</span><span class="cal-yen">4,700円</span></button>
+          <button class="cal-day" id="cal-day-2026-11-17" type="button" aria-pressed="false"><span class="cal-date">17</span><span class="cal-count">13個</span><span class="cal-yen">6,110円</span></button>
+          <button class="cal-day is-selected is-today" id="cal-day-2026-11-18" type="button" aria-pressed="true"><span class="cal-date">18</span><span class="cal-count">11個</span><span class="cal-yen">5,170円</span></button>
+          <button class="cal-day is-event is-future" id="cal-day-2026-11-19" type="button" aria-pressed="false"><span class="cal-date">19</span><span class="cal-note">行事</span></button>
+          <button class="cal-day is-event is-future" id="cal-day-2026-11-20" type="button" aria-pressed="false"><span class="cal-date">20</span><span class="cal-note">行事</span></button>
+          <button class="cal-day is-sat is-future" id="cal-day-2026-11-21" type="button" aria-pressed="false"><span class="cal-date">21</span></button>
+          <button class="cal-day is-sun is-future" id="cal-day-2026-11-22" type="button" aria-pressed="false"><span class="cal-date">22</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-23" type="button" aria-pressed="false"><span class="cal-date">23</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-24" type="button" aria-pressed="false"><span class="cal-date">24</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-25" type="button" aria-pressed="false"><span class="cal-date">25</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-26" type="button" aria-pressed="false"><span class="cal-date">26</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-27" type="button" aria-pressed="false"><span class="cal-date">27</span></button>
+          <button class="cal-day is-sat is-future" id="cal-day-2026-11-28" type="button" aria-pressed="false"><span class="cal-date">28</span></button>
+          <button class="cal-day is-sun is-future" id="cal-day-2026-11-29" type="button" aria-pressed="false"><span class="cal-date">29</span></button>
+          <button class="cal-day is-future" id="cal-day-2026-11-30" type="button" aria-pressed="false"><span class="cal-date">30</span></button>
+        </div>
+      </div>
+
+      <section class="chart" aria-labelledby="sales-chart-title">
+        <h2 class="chart-title" id="sales-chart-title">📈 売り上げの折れ線グラフ（11月）</h2>
+        <div class="sales-chart" id="sales-chart">
+          <svg viewBox="0 0 1000 270" role="img" aria-label="11月の日ごとの売り上げ（見本）。いちばん多いのは12日の7,050円">
+            <g class="chart-grid">
+              <line x1="80" y1="40" x2="960" y2="40"/><line x1="80" y1="112" x2="960" y2="112"/><line x1="80" y1="184" x2="960" y2="184"/><line x1="80" y1="220" x2="960" y2="220"/>
+            </g>
+            <g class="chart-axis">
+              <text x="70" y="45" text-anchor="end">8,000円</text>
+              <text x="70" y="117" text-anchor="end">6,000円</text>
+              <text x="70" y="189" text-anchor="end">4,000円</text>
+            </g>
+            <polyline class="chart-line" points="80,176 153,125 226,159 300,92 373,193 446,142 520,109 593,176 666,75 740,125 813,159 886,109 960,142"/>
+            <g class="chart-dots">
+          <circle cx="80" cy="176" r="6"/>
+          <circle cx="153" cy="125" r="6"/>
+          <circle cx="226" cy="159" r="6"/>
+          <circle cx="300" cy="92" r="6"/>
+          <circle cx="373" cy="193" r="6"/>
+          <circle cx="446" cy="142" r="6"/>
+          <circle cx="520" cy="109" r="6"/>
+          <circle cx="593" cy="176" r="6"/>
+          <circle cx="666" cy="75" r="6"/>
+          <circle cx="740" cy="125" r="6"/>
+          <circle cx="813" cy="159" r="6"/>
+          <circle cx="886" cy="109" r="6"/>
+          <circle cx="960" cy="142" r="6"/>
+            </g>
+            <g class="chart-axis">
+          <text x="80" y="252" text-anchor="middle">2</text>
+          <text x="153" y="252" text-anchor="middle">3</text>
+          <text x="226" y="252" text-anchor="middle">4</text>
+          <text x="300" y="252" text-anchor="middle">5</text>
+          <text x="373" y="252" text-anchor="middle">6</text>
+          <text x="446" y="252" text-anchor="middle">9</text>
+          <text x="520" y="252" text-anchor="middle">10</text>
+          <text x="593" y="252" text-anchor="middle">11</text>
+          <text x="666" y="252" text-anchor="middle">12</text>
+          <text x="740" y="252" text-anchor="middle">13</text>
+          <text x="813" y="252" text-anchor="middle">16</text>
+          <text x="886" y="252" text-anchor="middle">17</text>
+          <text x="960" y="252" text-anchor="middle">18</text>
+            </g>
+          </svg>
+        </div>
+        <p class="chart-note">横＝日（11月）、たて＝その日の売り上げ（円）。数は架空の見本です</p>
+      </section>
+    </div>
+    <!-- 🗂 書き出す（カード135・⚙️プログラムの いちばん少しの形。見た目は 🎨デザイン にお願い）
+         期間 export-from／export-to・種類 export-kind-〇（order・status・noshow・point・review）・書き出す export-csv・お知らせ export-message -->
+    <section class="export" id="export" aria-labelledby="export-title">
+      <h2 id="export-title">🗂 書き出す（CSV）</h2>
+      <p>
+        <label>いつから <input type="date" id="export-from"></label>
+        <label>いつまで <input type="date" id="export-to"></label>
+      </p>
+      <p id="export-kinds">
+        <label><input type="checkbox" id="export-kind-order" value="order" checked> 注文</label>
+        <label><input type="checkbox" id="export-kind-status" value="status" checked> 状態</label>
+        <label><input type="checkbox" id="export-kind-noshow" value="noshow" checked> 来なかった</label>
+        <label><input type="checkbox" id="export-kind-point" value="point" checked> ポイント</label>
+        <label><input type="checkbox" id="export-kind-review" value="review" checked> 感想</label>
+      </p>
+      <p><button class="limit-save" type="button" id="export-csv">⬇ CSV で書き出す</button> <span id="export-message" role="status"></span></p>
+    </section>
+    <!-- 🗂 卒業した人の記録を消す（カード129・⚙️プログラムの いちばん少しの形。見た目は 🎨デザイン にお願い）
+         学年 purge-grade → 件数を見る purge-count → もう一度確かめて消す purge-do（はじめは hidden）・お知らせ purge-message・消した記録 purge-log -->
+    <!-- カード133：見た目を「行事の日」「代わりに注文」と同じ白い箱（form-box）にそろえた。id は前のまま -->
+    <section class="office-section purge" id="purge" aria-labelledby="purge-title">
+      <h2 id="purge-title">🗂 卒業した人の記録を消す</h2>
+      <p class="limit-hint">記録は卒業まで残し、卒業した年度の終わりに消します（先生の分は消しません）</p>
+      <div class="form-box">
+        <div class="form-row">
+          <label class="form-field"><span class="form-label">学年</span><select class="limit-input form-input w-size" id="purge-grade"><option value="3年" selected>3年</option><option value="2年">2年</option><option value="1年">1年</option></select></label>
+          <button class="limit-save purge-count" type="button" id="purge-count">件数を見る</button>
+          <button class="limit-save purge-export" type="button" id="purge-export" hidden>⬇ 先にこの学年を書き出す</button><!-- 書き出したあとでないと 消すが出ない（カード135） -->
+          <button class="purge-do" type="button" id="purge-do" hidden>もう一度確かめて消す</button>
+        </div>
+        <p class="limit-message" id="purge-message" role="status"></p>
+        <ul class="purge-log" id="purge-log"></ul>
+      </div>
+    </section>
+  </main>
+  <script src="データ/メニュー.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="カレンダー.js" defer></script>
+  <script src="作れる数.js" defer></script><!-- 📦 作れる数（カード237） -->
+  <script src="食札FAX.js" defer></script><!-- 📠 注文表と つづけて 印刷する 食札（カード334） -->
+  <script src="事務室.js" defer></script>
+  <script src="確定.js" defer></script><!-- 今日の注文の 確定の帯（カード275） -->
+  <script src="データ/更新のきろく.js" defer></script><!-- 版と 更新のきろく（いちばん下の「v1.1」・カード215） -->
+  <script src="報告.js" defer></script><!-- 📣 報告（カード291・いちばん最後に 読む） -->
+</body>
+</html>
